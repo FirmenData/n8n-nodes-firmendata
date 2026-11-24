@@ -37,10 +37,11 @@ const filters = properties.find((p) => p.name === 'filters').options;
 const contract = JSON.parse(readFileSync(join(root, 'contracts', 'openapi.v1.json'), 'utf8'));
 
 // Keep the launch policy in sync with scripts/generate-filters.mjs.
-const DARK_COUNTRIES = new Set(['GB']);
+const DARK_COUNTRIES = new Set(['GB', 'IE']);
 function launchedEnum(values) {
   return values.filter((value) => !DARK_COUNTRIES.has(value)
-    && (!DARK_COUNTRIES.has('GB') || (!value.endsWith(' (UK)') && !value.startsWith('GB-'))));
+    && !value.endsWith(' (UK)') && !value.endsWith(' (IE)')
+    && !value.startsWith('GB-') && !value.startsWith('IE-'));
 }
 
 // A small routing harness: resolve the declarations with n8n's own expression

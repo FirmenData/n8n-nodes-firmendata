@@ -63,7 +63,14 @@ const SKIP = new Map([
 ]);
 
 // not launched yet; the API hides these until launch — delete the entry to publish them
-const DARK_COUNTRIES = new Set(['GB']);
+const DARK_COUNTRIES = new Set(['GB', 'IE']);
+// legal forms carry the country as a suffix, register types as a prefix
+const DARK_LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)' };
+const DARK_REGISTER_PREFIX = { GB: 'GB-', IE: 'IE-' };
+const isDarkLegalForm = (value) =>
+  [...DARK_COUNTRIES].some((c) => value.endsWith(DARK_LEGAL_FORM_SUFFIX[c] ?? '\0'));
+const isDarkRegisterType = (value) =>
+  [...DARK_COUNTRIES].some((c) => value.startsWith(DARK_REGISTER_PREFIX[c] ?? '\0'));
 
 // Where the spec's first sentence is not the whole story. A workflow that
 // filters on employee count and gets twelve results looks broken, so the
@@ -275,9 +282,8 @@ function buildField(param, { routing = true, useOverrides = true, allowAll = fal
     const options = info.enum
       .filter((value) => {
         if (param.name === 'country') return !DARK_COUNTRIES.has(value);
-        if (!DARK_COUNTRIES.has('GB')) return true;
-        if (param.name === 'rechtsform') return !value.endsWith(' (UK)');
-        if (param.name === 'register_type') return !value.startsWith('GB-');
+        if (param.name === 'rechtsform') return !isDarkLegalForm(value);
+        if (param.name === 'register_type') return !isDarkRegisterType(value);
         return true;
       })
       .map((value) => ({ name: optionName(value, param.name), value }))
