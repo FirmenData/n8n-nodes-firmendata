@@ -2041,6 +2041,22 @@
             "description": "Required attribution for this company's data; display it wherever you show the data.",
             "title": "Attribution"
           },
+          "auditors": {
+            "description": "The company's statutory auditor where the register names one (Switzerland)",
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "title": "Auditors",
+            "type": "array"
+          },
+          "authorised_signatories": {
+            "description": "Persons authorised to sign for the company without being on the management board (German/Austrian Prokura, Swiss Zeichnungsberechtigte)",
+            "items": {
+              "$ref": "#/components/schemas/Member"
+            },
+            "title": "Authorised Signatories",
+            "type": "array"
+          },
           "business_info": {
             "anyOf": [
               {
@@ -2123,6 +2139,17 @@
             "description": "The legal name without its legal-form suffix and status markers (`VOLKSWAGEN AKTIENGESELLSCHAFT` → `VOLKSWAGEN`, `Siemens Suisse SA` → `Siemens Suisse`). UK (`GB`) names, which Companies House registers in upper case, come in readable case (`TESCO PLC` → `Tesco plc`, `ASTRAZENECA PLC` → `AstraZeneca plc`); `legal_name` keeps the register spelling. Identical for the same company on every endpoint.",
             "title": "Display Name",
             "type": "string"
+          },
+          "disqualified_officers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DisqualifiedOfficersBlock"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Current officers of a UK (GB) company who are disqualified today on the Companies House register of disqualified directors (orders, undertakings, sanctions): officer name and role, type, statutory section, start and end date and the companies the conduct related to. Matched by the Companies House person number. `null` for other countries; `count: 0` when no current officer is disqualified. Removed or ended disqualifications drop out with the next weekly snapshot. Source: Companies House; contains public sector information licensed under the Open Government Licence v3.0."
           },
           "documents": {
             "description": "Downloadable register documents available for this company (Aktueller Abdruck, Chronologischer Abdruck, Liste der Gesellschafter, Articles of Association — Gesellschaftsvertrag / Satzung / Statut depending on legal form, Anmeldung, Musterprotokoll). Use `GET /companies/{eu_id}/documents/download` to obtain a presigned URL for any entry.",
@@ -2336,7 +2363,7 @@
             "description": "LEI-based ownership graph — parent and direct children when the company has an LEI. `null` when the company has no LEI and no LEI-graph relations are available."
           },
           "management": {
-            "description": "Management members from the register entry (managing directors, authorised signatories, supervisory board). Excludes non-management roles like Rechtsträger and Registergericht. Current members only: officers who have left are not listed.",
+            "description": "Management members from the register entry (managing directors, supervisory board). Excludes non-management roles like Rechtsträger and Registergericht. Current members only: officers who have left are not listed.",
             "items": {
               "$ref": "#/components/schemas/Member"
             },
@@ -2350,6 +2377,17 @@
             "title": "Object",
             "type": "string"
           },
+          "payment_practices": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentPracticesBlock"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Semi-annual UK payment practices and performance reports since 2017: average days to pay, shares paid within 30, 31–60 and over 60 days, share not paid within agreed terms, standard payment terms, e-invoicing and supply-chain finance indicators, attributed strictly to the filing entity. `null` unless the company is a UK (GB) company with published reports on record. Source: GOV.UK / Department for Business and Trade; contains public sector information licensed under the Open Government Licence v3.0."
+          },
           "previous_registration": {
             "anyOf": [
               {
@@ -2360,6 +2398,14 @@
               }
             ],
             "description": "The register entry this company's entry continues, when the register records one (seat move, court transfer, change of legal form or continuing merger). `null` when none is recorded."
+          },
+          "procurement_notices": {
+            "description": "EU public procurement notices (TED) that name the company as buyer or winner, newest first, at most 50.",
+            "items": {
+              "$ref": "#/components/schemas/ProcurementNotice"
+            },
+            "title": "Procurement Notices",
+            "type": "array"
           },
           "register_canton": {
             "anyOf": [
@@ -2475,6 +2521,17 @@
             ],
             "description": "VAT identification number (Umsatzsteuer-Identifikationsnummer).",
             "title": "Ust Id Nr"
+          },
+          "vat_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VatCheck"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest check of `ust_id_nr` against the EU VAT Information Exchange System (VIES). Some member states confirm validity only, never the holder's name and address."
           },
           "vat_verification_source": {
             "anyOf": [
@@ -3547,6 +3604,127 @@
           "reason"
         ],
         "title": "DataCoverageNote",
+        "type": "object"
+      },
+      "DisqualifiedOfficer": {
+        "description": "A current officer of the company who is currently disqualified.",
+        "properties": {
+          "disqualifications": {
+            "description": "Running disqualifications, most recent start first.",
+            "items": {
+              "$ref": "#/components/schemas/OfficerDisqualification"
+            },
+            "title": "Disqualifications",
+            "type": "array"
+          },
+          "disqualified_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Latest end date among the officer's running disqualifications; `null` when one of them has no end date (`open_ended`).",
+            "title": "Disqualified Until"
+          },
+          "name": {
+            "description": "Officer name as on the company's officer record (see `management`).",
+            "title": "Name",
+            "type": "string"
+          },
+          "object": {
+            "const": "disqualified_officer",
+            "default": "disqualified_officer",
+            "description": "Discriminator. Always `disqualified_officer`.",
+            "title": "Object",
+            "type": "string"
+          },
+          "open_ended": {
+            "default": false,
+            "description": "True when a running disqualification has no end date (sanctions).",
+            "title": "Open Ended",
+            "type": "boolean"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Officer role label as filed.",
+            "title": "Role"
+          },
+          "role_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Stable machine-readable role code (as in `management`).",
+            "title": "Role Code"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DisqualifiedOfficer",
+        "type": "object"
+      },
+      "DisqualifiedOfficersBlock": {
+        "description": "Current officers of a UK company who appear on the Companies House\nregister of disqualified directors with a disqualification running today.\n\nOfficers are matched to the register by the Companies House person number,\nnever by name. The register is a weekly full snapshot: a disqualification\nthat ends, or that Companies House removes, disappears with the next\nsnapshot (within 7 days). No address, date of birth, nationality, court or\ncase number is served. Source: Companies House. Contains public sector\ninformation licensed under the Open Government Licence v3.0.",
+        "properties": {
+          "attribution": {
+            "description": "Required attribution text.",
+            "title": "Attribution",
+            "type": "string"
+          },
+          "count": {
+            "description": "Number of distinct current officers currently disqualified.",
+            "title": "Count",
+            "type": "integer"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the Companies House disqualified-directors snapshot used.",
+            "title": "Data As Of"
+          },
+          "object": {
+            "const": "disqualified_officers",
+            "default": "disqualified_officers",
+            "description": "Discriminator. Always `disqualified_officers`.",
+            "title": "Object",
+            "type": "string"
+          },
+          "officers": {
+            "items": {
+              "$ref": "#/components/schemas/DisqualifiedOfficer"
+            },
+            "title": "Officers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "attribution"
+        ],
+        "title": "DisqualifiedOfficersBlock",
         "type": "object"
       },
       "DocumentsCoverage": {
@@ -5264,7 +5442,7 @@
             "type": "string"
           },
           "realtime_fetching_status": {
-            "description": "Outcome of the realtime fetch attempt for this request (`fetch_realtime=true`). `realtime_fetching_disabled` when the parameter was not set (the default: a cached read) or does not apply to this company's country or this endpoint; `success` when fresh data was merged into the response; otherwise the response falls back to the cached read and this field reports why.",
+            "description": "Outcome of the realtime fetch attempt for this request (`fetch_realtime=true`). `realtime_fetching_disabled` when the parameter was not set (the default: a cached read) or does not apply to this company's country or this endpoint; `success` when fresh data was merged into the response; otherwise the response falls back to the cached read and this field reports why. If a live German register-file fetch exceeds its time limit of about 75 seconds, the endpoint returns stored data with `platform_unavailable` while the fetch continues in the background, so a retry a minute later usually returns `success`. When the register court has been failing repeatedly, the live fetch is skipped for a few minutes and `platform_unavailable` is returned at once.",
             "enum": [
               "success",
               "platform_unavailable",
@@ -5789,7 +5967,7 @@
                 "type": "null"
               }
             ],
-            "description": "Primary (highest-confidence) WZ 2025 code. Dotted-hierarchy format, e.g. `62.01.9`.",
+            "description": "Marked primary WZ 2025 code, or the highest-confidence code when none is marked. Dotted-hierarchy format, e.g. `62.01.9`.",
             "title": "Primary Wz 2025 Code"
           },
           "wz_2025_codes": {
@@ -5949,6 +6127,260 @@
           "Winding-up order"
         ],
         "title": "InsolvencyCategory",
+        "type": "string"
+      },
+      "Jurisdiction": {
+        "enum": [
+          "AD",
+          "AE",
+          "AF",
+          "AG",
+          "AI",
+          "AL",
+          "AM",
+          "AO",
+          "AQ",
+          "AR",
+          "AS",
+          "AT",
+          "AU",
+          "AW",
+          "AX",
+          "AZ",
+          "BA",
+          "BB",
+          "BD",
+          "BE",
+          "BF",
+          "BG",
+          "BH",
+          "BI",
+          "BJ",
+          "BL",
+          "BM",
+          "BN",
+          "BO",
+          "BQ",
+          "BR",
+          "BS",
+          "BT",
+          "BV",
+          "BW",
+          "BY",
+          "BZ",
+          "CA",
+          "CC",
+          "CD",
+          "CF",
+          "CG",
+          "CH",
+          "CI",
+          "CK",
+          "CL",
+          "CM",
+          "CN",
+          "CO",
+          "CR",
+          "CU",
+          "CV",
+          "CW",
+          "CX",
+          "CY",
+          "CZ",
+          "DE",
+          "DJ",
+          "DK",
+          "DM",
+          "DO",
+          "DZ",
+          "EC",
+          "EE",
+          "EG",
+          "EH",
+          "ER",
+          "ES",
+          "ET",
+          "FI",
+          "FJ",
+          "FK",
+          "FM",
+          "FO",
+          "FR",
+          "GA",
+          "GD",
+          "GE",
+          "GF",
+          "GG",
+          "GH",
+          "GI",
+          "GL",
+          "GM",
+          "GN",
+          "GP",
+          "GQ",
+          "GR",
+          "GS",
+          "GT",
+          "GU",
+          "GW",
+          "GY",
+          "HK",
+          "HM",
+          "HN",
+          "HR",
+          "HT",
+          "HU",
+          "ID",
+          "IE",
+          "IL",
+          "IM",
+          "IN",
+          "IO",
+          "IQ",
+          "IR",
+          "IS",
+          "IT",
+          "JE",
+          "JM",
+          "JO",
+          "JP",
+          "KE",
+          "KG",
+          "KH",
+          "KI",
+          "KM",
+          "KN",
+          "KP",
+          "KR",
+          "KW",
+          "KY",
+          "KZ",
+          "LA",
+          "LB",
+          "LC",
+          "LI",
+          "LK",
+          "LR",
+          "LS",
+          "LT",
+          "LU",
+          "LV",
+          "LY",
+          "MA",
+          "MC",
+          "MD",
+          "ME",
+          "MF",
+          "MG",
+          "MH",
+          "MK",
+          "ML",
+          "MM",
+          "MN",
+          "MO",
+          "MP",
+          "MQ",
+          "MR",
+          "MS",
+          "MT",
+          "MU",
+          "MV",
+          "MW",
+          "MX",
+          "MY",
+          "MZ",
+          "NA",
+          "NC",
+          "NE",
+          "NF",
+          "NG",
+          "NI",
+          "NL",
+          "NO",
+          "NP",
+          "NR",
+          "NU",
+          "NZ",
+          "OM",
+          "PA",
+          "PE",
+          "PF",
+          "PG",
+          "PH",
+          "PK",
+          "PL",
+          "PM",
+          "PN",
+          "PR",
+          "PS",
+          "PT",
+          "PW",
+          "PY",
+          "QA",
+          "RE",
+          "RO",
+          "RS",
+          "RU",
+          "RW",
+          "SA",
+          "SB",
+          "SC",
+          "SD",
+          "SE",
+          "SG",
+          "SH",
+          "SI",
+          "SJ",
+          "SK",
+          "SL",
+          "SM",
+          "SN",
+          "SO",
+          "SR",
+          "SS",
+          "ST",
+          "SV",
+          "SX",
+          "SY",
+          "SZ",
+          "TC",
+          "TD",
+          "TF",
+          "TG",
+          "TH",
+          "TJ",
+          "TK",
+          "TL",
+          "TM",
+          "TN",
+          "TO",
+          "TR",
+          "TT",
+          "TV",
+          "TW",
+          "TZ",
+          "UA",
+          "UG",
+          "UM",
+          "US",
+          "UY",
+          "UZ",
+          "VA",
+          "VC",
+          "VE",
+          "VG",
+          "VI",
+          "VN",
+          "VU",
+          "WF",
+          "WS",
+          "YE",
+          "YT",
+          "ZA",
+          "ZM",
+          "ZW"
+        ],
+        "title": "Jurisdiction",
         "type": "string"
       },
       "LegalFormEntry": {
@@ -6693,6 +7125,87 @@
         "title": "NotificationType",
         "type": "string"
       },
+      "OfficerDisqualification": {
+        "description": "One running disqualification of a UK officer, as the Companies House\nregister of disqualified directors lists it.",
+        "properties": {
+          "company_names": {
+            "description": "Names of the companies the conduct related to, as the register lists them (empty for sanctions).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Company Names",
+            "type": "array"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last day of the disqualification; `null` when it has no end date (sanctions).",
+            "title": "End Date"
+          },
+          "object": {
+            "const": "officer_disqualification",
+            "default": "officer_disqualification",
+            "description": "Discriminator. Always `officer_disqualification`.",
+            "title": "Object",
+            "type": "string"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Statutory basis as the register states it.",
+            "examples": [
+              "CDDA 1986 S7",
+              "SAMLA 2018 S3A"
+            ],
+            "title": "Section"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "First day of the disqualification.",
+            "title": "Start Date"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "order",
+                  "undertaking",
+                  "sanction"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`order` (a court disqualification order), `undertaking` (a disqualification undertaking accepted by the Secretary of State) or `sanction` (a director disqualification sanction under the Sanctions and Anti-Money Laundering Act 2018).",
+            "title": "Type"
+          }
+        },
+        "title": "OfficerDisqualification",
+        "type": "object"
+      },
       "OrganizationRef": {
         "description": "Reference to another organisation (parent, subsidiary, shareholder org).",
         "properties": {
@@ -6868,6 +7381,289 @@
           }
         },
         "title": "PaginationInfo",
+        "type": "object"
+      },
+      "PaymentPracticeReport": {
+        "description": "One UK payment practices and performance report for a single reporting period.\n\nPublished semi-annually by qualifying large UK companies and LLPs under the\nReporting on Payment Practices and Performance Regulations 2017.\nSource: GOV.UK / Department for Business and Trade (Open Government Licence v3.0).",
+        "properties": {
+          "average_days_to_pay": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Average number of days taken to pay invoices in the reporting period.",
+            "title": "Average Days To Pay"
+          },
+          "e_invoicing_offered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether e-invoicing is offered to suppliers.",
+            "title": "E Invoicing Offered"
+          },
+          "filing_date": {
+            "description": "Date the report was filed on GOV.UK.",
+            "format": "date",
+            "title": "Filing Date",
+            "type": "string"
+          },
+          "longest_standard_payment_period_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Longest standard payment period in days, when a range is stated.",
+            "title": "Longest Standard Payment Period Days"
+          },
+          "maximum_contractual_payment_period_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Maximum contractual payment period in days.",
+            "title": "Maximum Contractual Payment Period Days"
+          },
+          "object": {
+            "const": "payment_practice_report",
+            "default": "payment_practice_report",
+            "description": "Discriminator. Always `payment_practice_report`.",
+            "title": "Object",
+            "type": "string"
+          },
+          "participates_in_payment_codes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Payment code(s) the company participates in (e.g. Prompt Payment Code), `null` when the company does not participate.",
+            "title": "Participates In Payment Codes"
+          },
+          "payments_made": {
+            "description": "Whether the company made payments under qualifying contracts in the period.",
+            "title": "Payments Made",
+            "type": "boolean"
+          },
+          "pct_not_paid_due_to_dispute": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of invoices not paid within agreed terms due to dispute (percent, 0–100).",
+            "title": "Pct Not Paid Due To Dispute"
+          },
+          "pct_not_paid_within_terms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of invoices not paid within agreed payment terms (percent, 0–100).",
+            "title": "Pct Not Paid Within Terms"
+          },
+          "pct_paid_31_to_60_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of invoices paid between 31 and 60 days (percent, 0–100).",
+            "title": "Pct Paid 31 To 60 Days"
+          },
+          "pct_paid_over_60_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of invoices paid later than 60 days (percent, 0–100).",
+            "title": "Pct Paid Over 60 Days"
+          },
+          "pct_paid_within_30_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of invoices paid within 30 days (percent, 0–100).",
+            "title": "Pct Paid Within 30 Days"
+          },
+          "period_end": {
+            "description": "End date of the reporting period.",
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "description": "Start date of the reporting period.",
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "qualifying_contracts": {
+            "description": "Whether the company had qualifying contracts in the reporting period.",
+            "title": "Qualifying Contracts",
+            "type": "boolean"
+          },
+          "report_id": {
+            "description": "GOV.UK payment practices report identifier.",
+            "title": "Report Id",
+            "type": "integer"
+          },
+          "report_url": {
+            "description": "Direct link to the published report on GOV.UK.",
+            "examples": [
+              "https://check-payment-practices.service.gov.uk/report/2"
+            ],
+            "title": "Report Url",
+            "type": "string"
+          },
+          "shortest_standard_payment_period_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Shortest (or only) standard payment period in days.",
+            "title": "Shortest Standard Payment Period Days"
+          },
+          "standard_payment_terms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Narrative summary of the company's standard payment terms as filed.",
+            "title": "Standard Payment Terms"
+          },
+          "supply_chain_finance_offered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether supply-chain finance is offered to suppliers.",
+            "title": "Supply Chain Finance Offered"
+          }
+        },
+        "required": [
+          "report_id",
+          "period_start",
+          "period_end",
+          "filing_date",
+          "qualifying_contracts",
+          "payments_made",
+          "report_url"
+        ],
+        "title": "PaymentPracticeReport",
+        "type": "object"
+      },
+      "PaymentPracticesBlock": {
+        "description": "Published UK payment practices reports for a qualifying large UK company or LLP.\n\nReports are attributed strictly to the filing entity (parent-group filings\nare never copied to subsidiaries). Present for UK (`GB`) companies with at\nleast one plausible published report; `null` otherwise.\nSource: GOV.UK / Department for Business and Trade (Open Government Licence v3.0).",
+        "properties": {
+          "attribution": {
+            "description": "Required attribution for UK payment practices data (OGL v3.0).",
+            "title": "Attribution",
+            "type": "string"
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date the payment practices export was last refreshed.",
+            "title": "Data As Of"
+          },
+          "latest": {
+            "$ref": "#/components/schemas/PaymentPracticeReport",
+            "description": "Most recent published payment practices report (by reporting period end)."
+          },
+          "object": {
+            "const": "payment_practices",
+            "default": "payment_practices",
+            "description": "Discriminator. Always `payment_practices`.",
+            "title": "Object",
+            "type": "string"
+          },
+          "report_count": {
+            "description": "Number of published reporting periods included in `reports`.",
+            "title": "Report Count",
+            "type": "integer"
+          },
+          "reports": {
+            "description": "All published payment practices reports for this company, newest reporting period first.",
+            "items": {
+              "$ref": "#/components/schemas/PaymentPracticeReport"
+            },
+            "title": "Reports",
+            "type": "array"
+          },
+          "source_url": {
+            "description": "Link to the company's published reports listing on GOV.UK.",
+            "examples": [
+              "https://check-payment-practices.service.gov.uk/company/01070807/reports"
+            ],
+            "title": "Source Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report_count",
+          "latest",
+          "source_url",
+          "attribution"
+        ],
+        "title": "PaymentPracticesBlock",
         "type": "object"
       },
       "Person": {
@@ -7337,6 +8133,83 @@
           "request_id"
         ],
         "title": "Problem",
+        "type": "object"
+      },
+      "ProcurementNotice": {
+        "properties": {
+          "contract_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Type of contract described in the notice.",
+            "title": "Contract Type"
+          },
+          "date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Publication date of the notice.",
+            "title": "Date"
+          },
+          "object": {
+            "const": "procurement_notice",
+            "default": "procurement_notice",
+            "description": "Discriminator. Always `procurement_notice`.",
+            "title": "Object",
+            "type": "string"
+          },
+          "publication_number": {
+            "description": "Publication number of the TED notice.",
+            "title": "Publication Number",
+            "type": "string"
+          },
+          "role": {
+            "description": "The company's role in the notice.",
+            "enum": [
+              "buyer",
+              "winner"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Title of the notice.",
+            "title": "Title"
+          },
+          "url": {
+            "description": "Link to the notice on TED.",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "publication_number",
+          "date",
+          "role",
+          "title",
+          "contract_type",
+          "url"
+        ],
+        "title": "ProcurementNotice",
         "type": "object"
       },
       "PurposeEntry": {
@@ -10275,6 +11148,17 @@
             "description": "Number of general partners (limited partnerships only).",
             "title": "General Partners"
           },
+          "jurisdiction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UkJurisdiction"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Home jurisdiction of a company incorporated outside the UK (an overseas entity, or the UK establishment of an overseas company), read from `country_of_origin`. `null` for a company incorporated in the UK."
+          },
           "limited_partners": {
             "anyOf": [
               {
@@ -10311,6 +11195,88 @@
           }
         },
         "title": "UkFilingStatusBlock",
+        "type": "object"
+      },
+      "UkJurisdiction": {
+        "description": "The home jurisdiction of a UK company incorporated outside the UK: an\noverseas entity, or the UK establishment of an overseas company.",
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ISO 3166-1 alpha-2 code of the home jurisdiction, the value the search filter `jurisdiction` takes. `null` when the stated origin names no single current country (for example the Channel Islands as a whole).",
+            "examples": [
+              "JE"
+            ],
+            "title": "Code"
+          },
+          "name": {
+            "description": "Display name of the home jurisdiction. A US state is named with its country.",
+            "examples": [
+              "Jersey",
+              "Delaware, United States"
+            ],
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "UkJurisdiction",
+        "type": "object"
+      },
+      "VatCheck": {
+        "properties": {
+          "checked_at": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the VIES check.",
+            "title": "Checked At"
+          },
+          "name_and_address_confirmed": {
+            "description": "Whether VIES confirmed this company's name and address.",
+            "title": "Name And Address Confirmed",
+            "type": "boolean"
+          },
+          "object": {
+            "const": "vat_check",
+            "default": "vat_check",
+            "description": "Discriminator. Always `vat_check`.",
+            "title": "Object",
+            "type": "string"
+          },
+          "valid": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether VIES reported the number as valid, if known.",
+            "title": "Valid"
+          }
+        },
+        "required": [
+          "valid",
+          "name_and_address_confirmed",
+          "checked_at"
+        ],
+        "title": "VatCheck",
         "type": "object"
       },
       "WebhookTestAttempt": {
@@ -10584,7 +11550,7 @@
       "email": "info@firmendata.com",
       "name": "firmendata Support"
     },
-    "description": "Programmatic access to German, Swiss, Austrian and UK company data: register profile, filed\nfinancial statements, company events, and current cap tables.\n\n## Data sources and licences\n\nUK company data: Source: Companies House. Contains public sector information licensed under the Open Government Licence v3.0.\n\nUK coordinates: Contains OS data © Crown copyright and database right; Contains Royal Mail data © Royal Mail copyright and database right; Source: Office for National Statistics licensed under the Open Government Licence v3.0\n\nIrish company data (register profile and filing dates; the register publishes no directors,\nowners, accounts figures or documents as open data): Contains Irish Public Sector Data licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Source: Companies Registration Office (CRO). Data modified by FirmenData (addresses, industry codes and legal forms normalised, display names cased). Licence: https://creativecommons.org/licenses/by/4.0/\n\nSpanish company data (register profile and register acts from the official gazette BORME,\nfrom 2009 on; no accounts figures or shareholders): Basado en datos de la Agencia Estatal Boletín Oficial del Estado (www.boe.es), BORME. Datos procesados por FirmenData. Each Spanish company's\n`attribution` adds the date of its last update.\n\n## Documentation and machine-readable entry points\n\nEverything below is public and needs no API key:\n\n- `GET https://api.firmendata.com/v1/openapi.json`: this OpenAPI 3 document as plain JSON, for SDK generators and tooling.\n- `GET https://api.firmendata.com/v1`: a small JSON index linking the spec, the interactive references and the account endpoints.\n- Interactive references: [Scalar](https://api.firmendata.com/v1/scalar), [Swagger UI](https://api.firmendata.com/v1/docs), [ReDoc](https://api.firmendata.com/v1/redoc).\n- Guides and SDKs: [firmendata.com/en/developer](https://firmendata.com/en/developer).\n\n## Authentication\n\nBearer token in the `Authorization` header. Create and manage your\ntokens in [API Key Settings](https://firmendata.com/de/developer/api-keys).\n\n## Identifying your integration\n\nOptionally send `X-FirmenData-Client: <name>/<version>` (lower-case name of letters, digits, `.`, `_`, `-`, up to 32 characters; version up to 32 characters, e.g. `X-FirmenData-Client: acme-crm/2.1.0`) so we can tell integrations apart when you contact support. Our SDKs and the n8n node send it automatically. The header is informational only: it never changes pricing, rate limits or responses, and an invalid value is ignored.\n\n## Data freshness\n\nEvery company endpoint exposes a `freshness` object so you can see, at\na glance, how stale the response is and which fetch mode produced it:\n\n```jsonc\n\"freshness\": {\n  \"object\": \"freshness\",\n  \"last_checked_at\": \"2026-04-30T12:14:08Z\",\n  \"realtime_fetching_status\": \"realtime_fetching_disabled\"\n}\n```\n\n`last_checked_at` is the UTC timestamp of the last successful refresh\nof the underlying data slice from the register. Compare it\nagainst your own staleness tolerance to decide which of the three\nfetch modes below fits the call. `null` means the slice has never been\nsuccessfully fetched for this company.\n\nThere are three ways to consume the data, each with a different\nfreshness guarantee:\n\n1. **Cached read (default).** Returns the most recent data we already\n   have on file for the company. Cheapest and fastest. The data may\n   be stale — the `freshness.last_checked_at` field tells you exactly\n   how stale.\n\n2. **Realtime fetch (`fetch_realtime=true`).** Refreshes the\n   underlying slice inline before responding, from the German\n   registries or, for UK (GB) companies, from Companies House. Costs more\n   credits and adds upstream latency (typically several seconds, sometimes\n   longer). For company endpoints, this affects German (DE) and UK (GB)\n   companies; Swiss (CH) and Austrian (AT) companies ignore the flag and\n   incur no realtime surcharge. On upstream\n   failure, the response falls back to the most recent cached data\n   for the company; `freshness.realtime_fetching_status` reports the\n   outcome (`success`, `platform_unavailable`,\n   `documents_temporarily_unavailable`, `file_unavailable`,\n   `company_unavailable`, or `realtime_fetching_disabled`). When we\n   have no record of the company at all, the endpoint returns 404\n   the same as without `fetch_realtime`.\n\n   Realtime is opt-in per call and available to every API key (no plan\n   upgrade needed); only the call price differs. Without\n   `fetch_realtime=true`, every response is a cached read and reports\n   `realtime_fetching_status: realtime_fetching_disabled`. That is the\n   normal value, not an error and not a restriction of your key. The values:\n\n   | `realtime_fetching_status` | Meaning |\n   |---|---|\n   | `realtime_fetching_disabled` | No live fetch ran: `fetch_realtime` was not set (the default), or it does not apply to this company's country or this endpoint. Cached data. |\n   | `success` | The live fetch ran and its data is in this response. |\n   | `platform_unavailable` | The register could not be reached or the live fetch failed; cached data. |\n   | `documents_temporarily_unavailable` | The register answered but its documents could not be fetched right now; cached data. |\n   | `file_unavailable` | The register offers no file of the needed kind for this company; cached data. |\n   | `company_unavailable` | The register did not return this company; cached data. |\n\n   On `/companies/autocomplete` and `/companies/search` the flag means\n   *discovery* rather than refresh: the keyword is searched against the\n   German registers (German companies only; with `country` set to another\n   country the flag has no effect), so companies we do not have yet can appear in the\n   same response with their identity and registered seat. Their full\n   profile may become available shortly after at no extra cost.\n\n3. **Subscriptions** (DE, AT, CH and UK companies; each subscription type\n   lists the countries it covers). The only mode that *guarantees* you eventually\n   see fresh data: failed data checks are retried on the\n   configured cadence. Updates arrive by webhook or through the events API\n   when something changes. Manage subscriptions via `/subscriptions`.\n\n## Pagination\n\nList endpoints (`/companies/search`, `/lists/{list_id}`, `/subscriptions`,\n`/subscriptions/{id}/events`) use opaque cursor pagination and return the\nsame `pagination` object. Pass the `pagination.next_cursor` value from a\nresponse back unchanged as the `cursor` query parameter to fetch the next\npage. Cursors are signed: one that was edited, or issued by a different\nendpoint, is rejected with `422`. A search cursor also remembers the\nfilters of the request that issued it, so the next page needs only\n`cursor`; repeating the same filters is fine, changing them is a `422`.\nSearch and list cursors are not\nguaranteed to survive a deploy. Feed cursors under `/v1/feeds` persist\nacross deploys and restarts: keep `next_cursor` even after an empty page.\nFeed positions expire after seven days; restart with `since` if expired.\n\n## Rate limits\n\nEvery bearer token is capped at:\n\n- **5 requests per second** (burst protection)\n- **100 requests per minute** (sustained)\n\nBoth windows are enforced via a sliding-window counter, so limits degrade\ngracefully across window boundaries. Every response — success or error —\nincludes headers so clients can self-pace:\n\n- `RateLimit-Limit` — numeric limit of the tighter window currently applying\n- `RateLimit-Remaining` — calls left in that window (never negative)\n- `RateLimit-Reset` — seconds until the window resets\n- `RateLimit-Warning` — present only when fewer than 10% of the window\n  remains; a hint to slow down before hitting 429\n\nWhen a limit is exceeded the server returns `429 Too Many Requests` with\na `Retry-After` header (seconds) and an RFC 7807 body. Rejected requests\ndo not consume the limit or any credits — they are free to retry once\nthe reset period elapses.\n\n## Errors\n\nAll non-2xx responses follow [RFC 7807 `application/problem+json`](https://datatracker.ietf.org/doc/html/rfc7807).\nThe body always carries `type`, `title`, `status`, `detail`, `instance` and\n`request_id` (the same value as the `X-Request-Id` response header); 422\nresponses add `errors: [{param, message}]`, one entry per offending\nparameter.\n\nInput is validated strictly, so a mistake fails loudly instead of returning\nunfiltered data: an unknown query parameter, a value outside a parameter's\nvocabulary, and an inverted range (`revenue_min` above `revenue_max`,\n`founded_from` after `founded_to`) are all `422`. Enum values stay\ncase-insensitive and accept the documented alternative spellings.\n\nA `503 Service Unavailable` (problem type `service-unavailable`) means the\nservice was briefly too busy to answer in time. Like every error it costs\nno credits. It carries a `Retry-After` header (seconds): wait that long and\nsend the same request again, with the same `cursor` when paginating.\n\n## Stability\n\nObject types carry an `object` discriminator (e.g. `\"object\": \"company\"`).\nNullable fields are always present (never omitted) and list fields default\nto `[]` so client codegen output is stable across releases.\n\n## Subscriptions\n\nStay current without polling on a fixed schedule: subscribe a single\ncompany to one data slice and firmendata detects changes for you on the\ncadence you choose, under `/subscriptions`. Pick one of three delivery\nmodes via `notification_type`:\n\n* **Webhook** (`notification_type: \"webhook\"`) — firmendata POSTs a\n  signed JSON body to your `webhook_url` on each change. Every request is\n  HMAC-SHA256 signed; verify `X-Firmendata-Signature` against the\n  `webhook_secret` returned at creation. Requires `webhook_url`.\n\n* **Email** (`notification_type: \"email\"`) — a bilingual notification to\n  `recipient_email` (with the register document attached as a PDF for\n  `doc_*` subscriptions). Requires `recipient_email`.\n\n* **Poll-only / async** (`notification_type: null` — the **default**) —\n  no outbound delivery is performed. Each detected\n  change becomes a `subscription_event`, and you retrieve the payload\n  by polling `GET /subscriptions/{id}/events` with the subscription\n  (job) id returned on create. Omit both `webhook_url` and\n  `recipient_email`. Ideal when you can't expose an inbound webhook\n  endpoint and would rather pull changes on your own schedule.\n\n`mode` selects `recurring` (deliver on every change) or `one_time`\n(poll until the first successful delivery, then stop); `cadence` controls\nhow often the change check runs.\n\n## Pricing\n\nEvery successful 2xx call deducts credits from your account; 4xx and 5xx\nresponses are free — no credits are spent on failed requests. A 2xx that\ncarries no data is free too: a cap table or UBO report whose\n`coverage.status` says there is nothing on file, or a financials response\nfor a company without any financial data. Every response states what it\ncost in the `X-Credits-Charged` header (`0` when nothing was charged).\n\nCheck your balance at any time with `GET /v1/account/credits` (free):\nit returns `balance`, split into free monthly and purchased credits, and\nthe last 7 days' spend.\n\nPer-endpoint credit costs, subscription pricing, plan allowances, and\nrate-limit tiers are listed on the [pricing page](https://firmendata.com/en/plans)\n— the single source of truth, so this spec links there instead of\nduplicating numbers that can drift.",
+    "description": "Programmatic access to German, Swiss, Austrian and UK company data: register profile, filed\nfinancial statements, company events, and current cap tables.\n\n## Data sources and licences\n\nUK company data: Source: Companies House. Contains public sector information licensed under the Open Government Licence v3.0.\n\nUK coordinates: Contains OS data © Crown copyright and database right; Contains Royal Mail data © Royal Mail copyright and database right; Source: Office for National Statistics licensed under the Open Government Licence v3.0\n\nUK payment practices: Source: GOV.UK / Department for Business and Trade. Contains public sector information licensed under the Open Government Licence v3.0.\n\nIrish company data (register profile and filing dates; the register publishes no directors,\nowners, accounts figures or documents as open data): Contains Irish Public Sector Data licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Source: Companies Registration Office (CRO). Data modified by FirmenData (addresses, industry codes and legal forms normalised, display names cased). Licence: https://creativecommons.org/licenses/by/4.0/\n\nSpanish company data (register profile and register acts from the official gazette BORME,\nfrom 2009 on; no accounts figures or shareholders): Basado en datos de la Agencia Estatal Boletín Oficial del Estado (www.boe.es), BORME. Datos procesados por FirmenData. Each Spanish company's\n`attribution` adds the date of its last update.\n\nPublic procurement notices: Tenders Electronic Daily (TED).\n\n## Documentation and machine-readable entry points\n\nEverything below is public and needs no API key:\n\n- `GET https://api.firmendata.com/v1/openapi.json`: this OpenAPI 3 document as plain JSON, for SDK generators and tooling.\n- `GET https://api.firmendata.com/v1`: a small JSON index linking the spec, the interactive references and the account endpoints.\n- Interactive references: [Scalar](https://api.firmendata.com/v1/scalar), [Swagger UI](https://api.firmendata.com/v1/docs), [ReDoc](https://api.firmendata.com/v1/redoc).\n- Guides and SDKs: [firmendata.com/en/developer](https://firmendata.com/en/developer).\n\n## Authentication\n\nBearer token in the `Authorization` header. Create and manage your\ntokens in [API Key Settings](https://firmendata.com/de/developer/api-keys).\n\n## Identifying your integration\n\nOptionally send `X-FirmenData-Client: <name>/<version>` (lower-case name of letters, digits, `.`, `_`, `-`, up to 32 characters; version up to 32 characters, e.g. `X-FirmenData-Client: acme-crm/2.1.0`) so we can tell integrations apart when you contact support. Our SDKs and the n8n node send it automatically. The header is informational only: it never changes pricing, rate limits or responses, and an invalid value is ignored.\n\n## Data freshness\n\nEvery company endpoint exposes a `freshness` object so you can see, at\na glance, how stale the response is and which fetch mode produced it:\n\n```jsonc\n\"freshness\": {\n  \"object\": \"freshness\",\n  \"last_checked_at\": \"2026-04-30T12:14:08Z\",\n  \"realtime_fetching_status\": \"realtime_fetching_disabled\"\n}\n```\n\n`last_checked_at` is the UTC timestamp of the last successful refresh\nof the underlying data slice from the register. Compare it\nagainst your own staleness tolerance to decide which of the three\nfetch modes below fits the call. `null` means the slice has never been\nsuccessfully fetched for this company.\n\nThere are three ways to consume the data, each with a different\nfreshness guarantee:\n\n1. **Cached read (default).** Returns the most recent data we already\n   have on file for the company. Cheapest and fastest. The data may\n   be stale — the `freshness.last_checked_at` field tells you exactly\n   how stale.\n\n2. **Realtime fetch (`fetch_realtime=true`).** Refreshes the\n   underlying slice inline before responding, from the German\n   registries or, for UK (GB) companies, from Companies House. Costs more\n   credits and adds upstream latency (typically several seconds, sometimes\n   longer). For company endpoints, this affects German (DE) and UK (GB)\n   companies; Swiss (CH) and Austrian (AT) companies ignore the flag and\n   incur no realtime surcharge. On upstream\n   failure, the response falls back to the most recent cached data\n   for the company; `freshness.realtime_fetching_status` reports the\n   outcome (`success`, `platform_unavailable`,\n   `documents_temporarily_unavailable`, `file_unavailable`,\n   `company_unavailable`, or `realtime_fetching_disabled`). When we\n   have no record of the company at all, the endpoint returns 404\n   the same as without `fetch_realtime`.\n   If a live German register-file fetch exceeds its time limit of about 75 seconds,\n   the endpoint returns stored data with `platform_unavailable` while the fetch\n   continues in the background, so a retry a minute later usually returns `success`.\n   When the register court has been failing repeatedly, the live fetch is skipped\n   for a few minutes and `platform_unavailable` is returned at once.\n\n   Realtime is opt-in per call and available to every API key (no plan\n   upgrade needed); only the call price differs. Without\n   `fetch_realtime=true`, every response is a cached read and reports\n   `realtime_fetching_status: realtime_fetching_disabled`. That is the\n   normal value, not an error and not a restriction of your key. The values:\n\n   | `realtime_fetching_status` | Meaning |\n   |---|---|\n   | `realtime_fetching_disabled` | No live fetch ran: `fetch_realtime` was not set (the default), or it does not apply to this company's country or this endpoint. Cached data. |\n   | `success` | The live fetch ran and its data is in this response. |\n   | `platform_unavailable` | The register could not be reached or the live fetch failed; cached data. |\n   | `documents_temporarily_unavailable` | The register answered but its documents could not be fetched right now; cached data. |\n   | `file_unavailable` | The register offers no file of the needed kind for this company; cached data. |\n   | `company_unavailable` | The register did not return this company; cached data. |\n\n   On `/companies/autocomplete` and `/companies/search` the flag means\n   *discovery* rather than refresh: the keyword is searched against the\n   German registers (German companies only; with `country` set to another\n   country the flag has no effect), so companies we do not have yet can appear in the\n   same response with their identity and registered seat. Their full\n   profile may become available shortly after at no extra cost.\n\n3. **Subscriptions** (DE, AT, CH and UK companies; each subscription type\n   lists the countries it covers). The only mode that *guarantees* you eventually\n   see fresh data: failed data checks are retried on the\n   configured cadence. Updates arrive by webhook or through the events API\n   when something changes. Manage subscriptions via `/subscriptions`.\n\n## Pagination\n\nList endpoints (`/companies/search`, `/lists/{list_id}`, `/subscriptions`,\n`/subscriptions/{id}/events`) use opaque cursor pagination and return the\nsame `pagination` object. Pass the `pagination.next_cursor` value from a\nresponse back unchanged as the `cursor` query parameter to fetch the next\npage. Cursors are signed: one that was edited, or issued by a different\nendpoint, is rejected with `422`. A search cursor also remembers the\nfilters of the request that issued it, so the next page needs only\n`cursor`; repeating the same filters is fine, changing them is a `422`.\nSearch and list cursors are not\nguaranteed to survive a deploy. Feed cursors under `/v1/feeds` persist\nacross deploys and restarts: keep `next_cursor` even after an empty page.\nFeed positions expire after seven days; restart with `since` if expired.\n\n## Rate limits\n\nEvery bearer token is capped at:\n\n- **5 requests per second** (burst protection)\n- **100 requests per minute** (sustained)\n\nBoth windows are enforced via a sliding-window counter, so limits degrade\ngracefully across window boundaries. Every response — success or error —\nincludes headers so clients can self-pace:\n\n- `RateLimit-Limit` — numeric limit of the tighter window currently applying\n- `RateLimit-Remaining` — calls left in that window (never negative)\n- `RateLimit-Reset` — seconds until the window resets\n- `RateLimit-Warning` — present only when fewer than 10% of the window\n  remains; a hint to slow down before hitting 429\n\nWhen a limit is exceeded the server returns `429 Too Many Requests` with\na `Retry-After` header (seconds) and an RFC 7807 body. Rejected requests\ndo not consume the limit or any credits — they are free to retry once\nthe reset period elapses.\n\n## Errors\n\nAll non-2xx responses follow [RFC 7807 `application/problem+json`](https://datatracker.ietf.org/doc/html/rfc7807).\nThe body always carries `type`, `title`, `status`, `detail`, `instance` and\n`request_id` (the same value as the `X-Request-Id` response header); 422\nresponses add `errors: [{param, message}]`, one entry per offending\nparameter.\n\nInput is validated strictly, so a mistake fails loudly instead of returning\nunfiltered data: an unknown query parameter, a value outside a parameter's\nvocabulary, and an inverted range (`revenue_min` above `revenue_max`,\n`founded_from` after `founded_to`) are all `422`. Enum values stay\ncase-insensitive and accept the documented alternative spellings.\n\nA `503 Service Unavailable` (problem type `service-unavailable`) means the\nservice was briefly too busy to answer in time. Like every error it costs\nno credits. It carries a `Retry-After` header (seconds): wait that long and\nsend the same request again, with the same `cursor` when paginating.\n\n## Stability\n\nObject types carry an `object` discriminator (e.g. `\"object\": \"company\"`).\nNullable fields are always present (never omitted) and list fields default\nto `[]` so client codegen output is stable across releases.\n\n## Subscriptions\n\nStay current without polling on a fixed schedule: subscribe a single\ncompany to one data slice and firmendata detects changes for you on the\ncadence you choose, under `/subscriptions`. Pick one of three delivery\nmodes via `notification_type`:\n\n* **Webhook** (`notification_type: \"webhook\"`) — firmendata POSTs a\n  signed JSON body to your `webhook_url` on each change. Every request is\n  HMAC-SHA256 signed; verify `X-Firmendata-Signature` against the\n  `webhook_secret` returned at creation. Requires `webhook_url`.\n\n* **Email** (`notification_type: \"email\"`) — a bilingual notification to\n  `recipient_email` (with the register document attached as a PDF for\n  `doc_*` subscriptions). Requires `recipient_email`.\n\n* **Poll-only / async** (`notification_type: null` — the **default**) —\n  no outbound delivery is performed. Each detected\n  change becomes a `subscription_event`, and you retrieve the payload\n  by polling `GET /subscriptions/{id}/events` with the subscription\n  (job) id returned on create. Omit both `webhook_url` and\n  `recipient_email`. Ideal when you can't expose an inbound webhook\n  endpoint and would rather pull changes on your own schedule.\n\n`mode` selects `recurring` (deliver on every change) or `one_time`\n(poll until the first successful delivery, then stop); `cadence` controls\nhow often the change check runs.\n\n## Pricing\n\nEvery successful 2xx call deducts credits from your account; 4xx and 5xx\nresponses are free — no credits are spent on failed requests. A 2xx that\ncarries no data is free too: a cap table or UBO report whose\n`coverage.status` says there is nothing on file, or a financials response\nfor a company without any financial data. Every response states what it\ncost in the `X-Credits-Charged` header (`0` when nothing was charged).\n\nCheck your balance at any time with `GET /v1/account/credits` (free):\nit returns `balance`, split into free monthly and purchased credits, and\nthe last 7 days' spend.\n\nPer-endpoint credit costs, subscription pricing, plan allowances, and\nrate-limit tiers are listed on the [pricing page](https://firmendata.com/en/plans)\n— the single source of truth, so this spec links there instead of\nduplicating numbers that can drift.",
     "license": {
       "name": "Commercial",
       "url": "https://firmendata.com/en/terms-and-conditions"
@@ -11912,6 +12878,32 @@
               ],
               "title": "Succession Risk"
             }
+          },
+          {
+            "description": "Home jurisdiction of overseas entities and UK establishments of overseas companies registered at Companies House, as ISO 3166-1 alpha-2 codes: `JE` Jersey, `GG` Guernsey, `IM` Isle of Man, `VG` British Virgin Islands, `KY` Cayman Islands, `US` United States, and so on. Multi-valued.\n\nOnly UK (`GB`) companies incorporated outside the UK carry a home jurisdiction, so any value restricts the result to them. A company whose stated origin names no single current country (the Channel Islands as a whole, the Soviet Union) matches no value. Country names are accepted as well as codes.",
+            "in": "query",
+            "name": "jurisdiction",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/Jurisdiction"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Home jurisdiction of overseas entities and UK establishments of overseas companies registered at Companies House, as ISO 3166-1 alpha-2 codes: `JE` Jersey, `GG` Guernsey, `IM` Isle of Man, `VG` British Virgin Islands, `KY` Cayman Islands, `US` United States, and so on. Multi-valued.\n\nOnly UK (`GB`) companies incorporated outside the UK carry a home jurisdiction, so any value restricts the result to them. A company whose stated origin names no single current country (the Channel Islands as a whole, the Soviet Union) matches no value. Country names are accepted as well as codes.",
+              "examples": [
+                [
+                  "JE"
+                ]
+              ],
+              "title": "Jurisdiction"
+            }
           }
         ],
         "responses": {
@@ -12122,7 +13114,7 @@
     },
     "/v1/companies/{eu_id}": {
       "get": {
-        "description": "Everything you need to render a company landing page in a single call.\n\n- **Identity & registration** — names, legal form, register entry, founding dates, registered address\n- **Financial headline** — latest-year revenue, profit, assets, liabilities, equity, employee count\n- **Business & industry** — trade description, products, primary WZ 2025 code with the full category tree\n- **Management** — register entry members (managing directors, authorised signatories, supervisory board)\n- **Ownership (LEI graph)** — direct parent and the first 25 direct subsidiaries via GLEIF, with the total count\n- **Contact & web presence** — primary domain, Impressum URL, primary email, phone and fax numbers, and discovered social profiles\n- **Charity (UK)** — for a UK registered charity: Register of Charities number and status, gross charity income and expenditure by financial year (not turnover), classification and area of operation, from the Charity Commission for England and Wales (Open Government Licence v3.0)\n- **Filing status (UK)** — for a UK company: accounts category (incl. dormant), accounting reference date, accounts and confirmation-statement due dates with overdue flags, charges, partner counts and country of origin, from Companies House\n- **Insolvency** — current status, court, case number, dissolution flag, most recent event date\n- **AI insights** — company summary, outlook, and risk + opportunity keywords in German and English\n- **Documents** — downloadable register documents available for the company (Aktueller Abdruck, Chronologischer Abdruck, Liste der Gesellschafter, Articles of Association — Gesellschaftsvertrag / Satzung / Statut depending on legal form, Anmeldung, Musterprotokoll); fetch a presigned URL via `/companies/{eu_id}/documents/download`; `is_outdated` flags a register extract older than the latest register entry\n\nFor multi-year history, employee time series, relationships, and Bilanz publications, call `/companies/{eu_id}/financials`.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
+        "description": "Everything you need to render a company landing page in a single call.\n\n- **Identity & registration** — names, legal form, register entry, founding dates, registered address\n- **Financial headline** — latest-year revenue, profit, assets, liabilities, equity, employee count\n- **Business & industry** — trade description, products, primary WZ 2025 code with the full category tree\n- **People** — management, authorised signatories, and statutory auditors named in the register\n- **VAT check** — latest EU VIES result for the displayed VAT number\n- **Public procurement** — notices (TED) naming the company as buyer or winner\n- **Ownership (LEI graph)** — direct parent and the first 25 direct subsidiaries via GLEIF, with the total count\n- **Contact & web presence** — primary domain, Impressum URL, primary email, phone and fax numbers, and discovered social profiles\n- **Charity (UK)** — for a UK registered charity: Register of Charities number and status, gross charity income and expenditure by financial year (not turnover), classification and area of operation, from the Charity Commission for England and Wales (Open Government Licence v3.0)\n- **Filing status (UK)** — for a UK company: accounts category (incl. dormant), accounting reference date, accounts and confirmation-statement due dates with overdue flags, charges, partner counts and country of origin, from Companies House\n- **Insolvency** — current status, court, case number, dissolution flag, most recent event date\n- **AI insights** — company summary, outlook, and risk + opportunity keywords in German and English\n- **Documents** — downloadable register documents available for the company (Aktueller Abdruck, Chronologischer Abdruck, Liste der Gesellschafter, Articles of Association — Gesellschaftsvertrag / Satzung / Statut depending on legal form, Anmeldung, Musterprotokoll); fetch a presigned URL via `/companies/{eu_id}/documents/download`; `is_outdated` flags a register extract older than the latest register entry\n\nFor multi-year history, employee time series, relationships, and Bilanz publications, call `/companies/{eu_id}/financials`.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
         "operationId": "getCompanyDetail",
         "parameters": [
           {
@@ -17145,7 +18137,7 @@
       "name": "Feeds"
     },
     {
-      "description": "Find companies by free-text query and firmographic filters. Use `autocomplete` for fast suggestions and `search` for programmatic, filterable lookups.\n\n### Filter values\n\nEnum values are **case-insensitive** and tolerate the umlaut spellings German text arrives in, so `gmbh`, `muenchen` and `Baden-Wurttemberg` all resolve. Common abbreviations and alternative names work too (`NRW`, `Bavaria`, `Charlottenburg`, `Amtsgericht München`). A value that could mean two different things is rejected rather than guessed at — `Frankfurt` names two courts, so spell out `Frankfurt am Main` or `Frankfurt/Oder`. Unknown values and unknown parameter names are rejected with `422` too, never silently ignored.\n\n### Repeating a filter\n\nFilters that accept several values (`city`, `bundesland`, `canton`, `rechtsform`, `wz_2025_code`, `industry_slug`, `legal_status`, `membership`, `tender_role`) OR-merge their values and accept any of the three encodings HTTP clients produce:\n\n```\n?rechtsform=GmbH&rechtsform=AG     repeated key\n?rechtsform=GmbH,AG                comma-separated\n?rechtsform[]=GmbH&rechtsform[]=AG bracket / indexed\n```\n\nDifferent filters are AND-merged. `city`, `bundesland` and `canton` are the one exception: they form a single location filter, so a company matches when it is in any selected city **or** any selected federal state or canton.\n\n### Reading the financials\n\nEach figure is resolved to the most recent filing that actually carries it, so they can come from *different* fiscal years — `revenue_year`, `profit_year`, `total_assets_year` and `employee_count_year` say which. Don't assume two of them share a year when computing a ratio. `financial_year` is a separate thing: the latest year the company filed anything at all.\n\nCoverage differs sharply between the metrics, and it is not a data-quality gap — it follows German filing law. Small and medium-sized companies file abridged accounts under §§ 266, 276 HGB: a balance sheet, but no profit-and-loss statement, and no headcount. So the balance-sheet total is available for far more companies than revenue or employees are. **If you are filtering on company size, use `total_assets_min` / `total_assets_max` — the revenue bounds reach only the minority that publish a full P&L.**",
+      "description": "Find companies by free-text query and firmographic filters. Use `autocomplete` for fast suggestions and `search` for programmatic, filterable lookups.\n\n### Filter values\n\nEnum values are **case-insensitive** and tolerate the umlaut spellings German text arrives in, so `gmbh`, `muenchen` and `Baden-Wurttemberg` all resolve. Common abbreviations and alternative names work too (`NRW`, `Bavaria`, `Charlottenburg`, `Amtsgericht München`). A value that could mean two different things is rejected rather than guessed at — `Frankfurt` names two courts, so spell out `Frankfurt am Main` or `Frankfurt/Oder`. Unknown values and unknown parameter names are rejected with `422` too, never silently ignored.\n\n### Repeating a filter\n\nFilters that accept several values (`city`, `bundesland`, `canton`, `rechtsform`, `wz_2025_code`, `industry_slug`, `legal_status`, `membership`, `tender_role`, `jurisdiction`) OR-merge their values and accept any of the three encodings HTTP clients produce:\n\n```\n?rechtsform=GmbH&rechtsform=AG     repeated key\n?rechtsform=GmbH,AG                comma-separated\n?rechtsform[]=GmbH&rechtsform[]=AG bracket / indexed\n```\n\nDifferent filters are AND-merged. `city`, `bundesland` and `canton` are the one exception: they form a single location filter, so a company matches when it is in any selected city **or** any selected federal state or canton.\n\n### Reading the financials\n\nEach figure is resolved to the most recent filing that actually carries it, so they can come from *different* fiscal years — `revenue_year`, `profit_year`, `total_assets_year` and `employee_count_year` say which. Don't assume two of them share a year when computing a ratio. `financial_year` is a separate thing: the latest year the company filed anything at all.\n\nCoverage differs sharply between the metrics, and it is not a data-quality gap — it follows German filing law. Small and medium-sized companies file abridged accounts under §§ 266, 276 HGB: a balance sheet, but no profit-and-loss statement, and no headcount. So the balance-sheet total is available for far more companies than revenue or employees are. **If you are filtering on company size, use `total_assets_min` / `total_assets_max` — the revenue bounds reach only the minority that publish a full P&L.**",
       "name": "Search"
     },
     {
