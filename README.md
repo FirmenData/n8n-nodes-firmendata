@@ -55,13 +55,17 @@ Company profiles, search hits and autocomplete hits include `country_code`
 **Company Size** accepts multiple selections: Micro (`kleinst`, § 267a HGB),
 Small (`klein`, § 267 (1) HGB) and Medium-Sized (`mittelgross`, § 267 (2) HGB).
 
-**Fetch Live From Register** is an optional setting on Get, Get History,
-Get Shareholders, Get UBO and Autocomplete. It requests current information
-from the German register. Live prices per call are **10 credits** for Get or
-Get History (normally 1), **20** for Get Shareholders (normally 10), **50** for
-Get UBO (normally 20), and **5** for Autocomplete (normally 0); see the
+**Fetch Live From Register** is an optional setting on Get, Get Financials,
+Get History, Get Shareholders, Get UBO and Autocomplete. It requests current
+information from the German register. Live prices per call are **10 credits**
+for Get or Get History (normally 1), **20** for Get Financials (normally 5) or
+Get Shareholders (normally 10), **50** for Get UBO (normally 20), and **5** for
+Autocomplete (normally 0); see the
 [plans page](https://firmendata.com/en/plans). Austrian and Swiss company
 lookups have no live surcharge. Live Autocomplete requires at least 3 characters.
+On Get Financials it checks for new annual accounts in the German register or,
+for UK companies, at Companies House; a German company already checked that day
+(UTC) is answered from that check at the live price.
 
 For a specific document version, pass its `document_id` from List Documents
 and select the matching **File Type**. **Document ID** cannot be combined with

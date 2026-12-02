@@ -37,10 +37,11 @@ const filters = properties.find((p) => p.name === 'filters').options;
 const contract = JSON.parse(readFileSync(join(root, 'contracts', 'openapi.v1.json'), 'utf8'));
 
 // Keep the launch policy in sync with scripts/generate-filters.mjs.
-const DARK_COUNTRIES = new Set(['GB']);
+const DARK_COUNTRIES = new Set(['GB', 'IE', 'ES']);
+const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)' };
 function launchedEnum(values) {
   return values.filter((value) => !DARK_COUNTRIES.has(value)
-    && (!DARK_COUNTRIES.has('GB') || (!value.endsWith(' (UK)') && !value.startsWith('GB-'))));
+    && ![...DARK_COUNTRIES].some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || value.startsWith(`${c}-`)));
 }
 
 // A small routing harness: resolve the declarations with n8n's own expression
@@ -484,7 +485,8 @@ test('List Get uses the list ID and returns its envelope with optional free pagi
 });
 
 test('live register option is optional and preserves explicit true and false on every supported operation', async () => {
-  for (const [operation, liveCost] of [['get', 10], ['history', 10], ['shareholders', 20], ['ubo', 50], ['autocomplete', 5]]) {
+  for (const [operation, liveCost] of [['get', 10], ['history', 10], ['shareholders', 20], ['ubo', 50], ['autocomplete', 5],
+    ['financials', 20]]) {
     const options = properties.find((p) => p.name === 'options' && p.displayOptions.show.operation.includes(operation));
     const live = options.options.find((p) => p.name === 'fetchRealtime');
     assert.equal(live.displayName, 'Fetch Live From Register');
@@ -497,6 +499,19 @@ test('live register option is optional and preserves explicit true and false on 
       assert.equal(Object.hasOwn(qs, 'fetch_realtime'), value !== undefined);
     }
   }
+});
+
+test('Get Financials sends live fetching next to its other query parameters', async () => {
+  const options = properties.find((p) => p.name === 'options' && p.displayOptions.show.operation.includes('financials'));
+  const live = options.options.find((p) => p.name === 'fetchRealtime');
+  assert.ok(live.description.includes('20 credits instead of 5'));
+  assert.ok(live.description.includes('Companies House'));
+  const http = mock.fn(async () => ({}));
+  await request({ operation: 'financials', euId: 'DE123', years: 3, options: { fetchRealtime: true } }, http);
+  assert.deepEqual(http.mock.calls[0].arguments[0], {
+    method: 'GET', url: 'https://api.firmendata.com/v1/companies/DE123/financials',
+    qs: { details: true, years: 3, fetch_realtime: true },
+  });
 });
 
 test('Download File fetches signed URLs without credentials, preserves metadata and prepares binary data', async () => {
