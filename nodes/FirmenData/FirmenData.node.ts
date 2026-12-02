@@ -303,6 +303,7 @@ export class FirmenData implements INodeType {
           ['shareholders', 20, 10],
           ['ubo', 50, 20],
           ['autocomplete', 5, 0],
+          ['financials', 20, 5],
         ] as const
       ).map(([operation, liveCost, normalCost]): INodeProperties => ({
         displayName: 'Options',
@@ -318,10 +319,12 @@ export class FirmenData implements INodeType {
             type: 'boolean',
             default: false,
             description:
-              `Whether to fetch live from the German register; costs ${liveCost} credits instead of ${normalCost}` +
-              (operation === 'autocomplete'
-                ? '; requires at least 3 characters'
-                : '; no live surcharge for Austrian or Swiss companies'),
+              operation === 'financials'
+                ? `Whether to check the German register or UK Companies House live for new annual accounts; costs ${liveCost} credits instead of ${normalCost}; a company already checked today (UTC) is answered from that check; no live surcharge for other companies`
+                : `Whether to fetch live from the German register; costs ${liveCost} credits instead of ${normalCost}` +
+                  (operation === 'autocomplete'
+                    ? '; requires at least 3 characters'
+                    : '; no live surcharge for Austrian or Swiss companies'),
             routing: { request: { qs: { fetch_realtime: '={{$value}}' } } },
           },
         ],

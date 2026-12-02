@@ -1,5 +1,42 @@
 # Changelog
 
+## 2.2.0
+
+Regenerated from the updated v1 API contract. **Additive, non-breaking changes:**
+
+- Get Financials: new **Fetch Live From Register** option checks the German
+  register, or Companies House for a UK company, for new annual accounts
+  before answering. A live call costs 20 credits instead of 5; other companies
+  incur no live surcharge. Live financials fetches make one register check per
+  company per day: a German company already checked today (UTC) is answered
+  from that check, at the live price, without another register request.
+- Live fetches have a time limit of about 75 seconds. When a German register
+  fetch exceeds it, the response carries the stored data with
+  `freshness.realtime_fetching_status` set to `platform_unavailable` while the
+  fetch finishes in the background; a retry a minute later usually returns the
+  new data.
+- UK (GB) companies: company operations accept UK company IDs, and live
+  fetching on Get and Get History refreshes them from Companies House. Company
+  detail adds `company_number`, `uk_filing_status`, `payment_practices`,
+  `disqualified_officers` and `charity` (the Register of Charities for England
+  and Wales), with UK charity legal forms such as Charitable trust (UK).
+  Search adds **Jurisdiction**, the home jurisdiction of overseas entities and
+  UK establishments of overseas companies, and **Company Name Match** (Words or
+  Prefix). The Trigger's Insolvency Notice categories include the UK
+  procedures (Administration, Company voluntary arrangement, Creditors'
+  voluntary liquidation, Moratorium, Receivership, Winding-up order and more).
+- Irish (IE) and Spanish (ES) companies: Get Financials returns no figures for
+  them, explains why in `coverage`, and is not charged; company detail adds
+  `ie_filing_status` and `es_register`.
+- Get History: a departed officer carries `reason` (`dissolution` when the
+  member held office until the company was dissolved).
+- Company detail adds `vat_check` (the latest check of the VAT ID against the
+  EU VIES system), `authorised_signatories` (Prokura, Swiss
+  Zeichnungsberechtigte), `auditors` (the statutory auditor where the register
+  names one) and `procurement_notices` (EU public procurement notices naming
+  the company as buyer or winner, newest first, at most 50), plus
+  `attribution`, `data_coverage` and `founded_at`.
+
 ## 2.1.0
 
 Regenerated from the updated v1 API contract. **Additive, non-breaking changes:**
