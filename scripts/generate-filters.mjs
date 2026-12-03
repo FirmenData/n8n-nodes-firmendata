@@ -60,8 +60,48 @@ const SKIP = new Map([
 ]);
 
 // not launched yet; the API hides these until launch — delete the entry to publish them
-const DARK_COUNTRIES = new Set(['IE', 'ES']);
-const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)' };
+const DARK_COUNTRIES = new Set(['IE', 'ES', 'PL']);
+const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)' };
+// Poland's legal-form labels carry no country suffix (backend/krs/legal_form.py),
+// so a dark Poland names them; only the fallback 'Inna forma (PL)' ends in ' (PL)'.
+const DARK_LEGAL_FORMS = {
+  PL: new Set([
+    'Spółka z ograniczoną odpowiedzialnością',
+    'Spółka akcyjna',
+    'Prosta spółka akcyjna',
+    'Spółka komandytowa',
+    'Spółka komandytowo-akcyjna',
+    'Spółka jawna',
+    'Spółka partnerska',
+    'Spółka europejska',
+    'Spółdzielnia',
+    'Przedsiębiorstwo państwowe',
+    'Oddział przedsiębiorcy zagranicznego',
+    'Oddział zagr. zakładu ubezpieczeń',
+    'Oddział zagr. zakładu reasekuracji',
+    'Towarzystwo ubezpieczeń wzajemnych',
+    'Towarzystwo reasekuracji wzajemnej',
+    'Instytut badawczy',
+    'Europejskie zgrupowanie (EZIG)',
+    'Fundacja',
+    'Stowarzyszenie',
+    'Związek stowarzyszeń',
+    'Związek zawodowy',
+    'Organizacja pracodawców',
+    'Izba gospodarcza',
+    'Cech lub izba rzemieślnicza',
+    'Samorząd gospodarczy',
+    'Samorząd zawodowy',
+    'Stowarzyszenie kultury fizycznej',
+    'Klub sportowy',
+    'Związek sportowy',
+    'Samodzielny publiczny ZOZ',
+    'Kółko rolnicze',
+    'Organizacja rolników',
+    'Inna forma (PL)',
+  ]),
+};
+
 
 // Where the spec's first sentence is not the whole story. A workflow that
 // filters on employee count and gets twelve results looks broken, so the
@@ -274,7 +314,7 @@ function buildField(param, { routing = true, useOverrides = true, allowAll = fal
       .filter((value) => {
         if (param.name === 'country') return !DARK_COUNTRIES.has(value);
         const dark = [...DARK_COUNTRIES];
-        if (param.name === 'rechtsform') return !dark.some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]));
+        if (param.name === 'rechtsform') return !dark.some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || DARK_LEGAL_FORMS[c]?.has(value));
         if (param.name === 'register_type') return !dark.some((c) => value.startsWith(`${c}-`));
         return true;
       })

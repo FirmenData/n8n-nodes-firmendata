@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.3.0
+
+Regenerated from the updated v1 API contract. **Additive, non-breaking changes:**
+
+- Czechia (CZ) is now selectable in the Search and Trigger **Country** filters
+  and in Autocomplete **Country**. **Register Type** adds `CZ-VR` and **Legal
+  Form** adds the Czech legal forms, such as Společnost s ručením omezeným.
+- **Legal Status** adds `inactive`: the register shows the company as closed
+  or dormant without a deletion, and it can be reopened.
+
 ## 2.2.2
 
 Passes the current n8n community-node verification scanner. No API changes.

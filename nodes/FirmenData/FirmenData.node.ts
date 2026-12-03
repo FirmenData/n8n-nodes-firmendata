@@ -351,6 +351,7 @@ export class FirmenData implements INodeType {
           { name: 'All', value: '' },
           { name: 'AT', value: 'AT' },
           { name: 'CH', value: 'CH' },
+          { name: 'CZ', value: 'CZ' },
           { name: 'DE', value: 'DE' },
           { name: 'GB', value: 'GB' },
         ],
