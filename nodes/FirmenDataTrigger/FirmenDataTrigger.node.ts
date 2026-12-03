@@ -77,12 +77,9 @@ export class FirmenDataTrigger implements INodeType {
         name: 'limit',
         type: 'number',
         typeOptions: { minValue: 1, maxValue: 100 },
-        // Keep the existing parameter key while using the feed page-size default.
-        // eslint-disable-next-line n8n-nodes-base/node-param-default-wrong-for-limit
-        default: 100,
-        // eslint-disable-next-line n8n-nodes-base/node-param-description-wrong-for-limit
-        description:
-          'Events per page; each page with events costs 1 credit (empty pages are free), and one poll fetches at most 10 pages',
+        default: 50,
+        description: 'Max number of results to return',
+        hint: 'Events per page; each page with events costs 1 credit (empty pages are free), and one poll fetches at most 10 pages',
       },
       {
         displayName: 'Filters',
@@ -138,7 +135,7 @@ export class FirmenDataTrigger implements INodeType {
       delete state.cursor;
       delete state.seenIds;
     }
-    qs.limit = manual ? 1 : (this.getNodeParameter('limit', 100) as number);
+    qs.limit = manual ? 1 : (this.getNodeParameter('limit', 50) as number);
     let cursor = state.cursor;
     const seen = new Set(state.seenIds ?? []);
     const items: INodeExecutionData[] = [];

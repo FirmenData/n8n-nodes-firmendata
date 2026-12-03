@@ -133,7 +133,7 @@ several selections match any of them. Use **Canton** for Swiss companies. On the
 insolvency feed this is the company's register court, not the insolvency court.
 **Schuldenruf** notices are included only when explicitly selected in **Category**.
 
-**Page Size** controls events per page (1–100, default **100**). Each poll follows
+**Page Size** controls events per page (1–100, default **50**). Each poll follows
 at most **10 pages**, so a page size of 1 can still cost 10 credits in one poll.
 Each page with events costs **1 credit**; empty pages are free. Duplicate-only
 pages still cost 1 credit. Remaining pages continue on the next scheduled poll.
