@@ -1,9 +1,10 @@
 # n8n-nodes-firmendata
 
 An [n8n](https://n8n.io) community node for [firmendata](https://firmendata.com) —
-German, Austrian and Swiss company register data: profiles, annual financial
-statements, shareholders, UBO chains and register history, plus polling triggers
-for new companies and insolvency notices.
+company register data from Germany, Austria, Switzerland, the UK, Ireland,
+Spain, Poland and Czechia: profiles, annual financial statements, shareholders,
+UBO chains and register history, plus polling triggers for new companies and
+insolvency notices.
 
 [![npm](https://img.shields.io/npm/v/n8n-nodes-firmendata)](https://www.npmjs.com/package/n8n-nodes-firmendata)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE.md)
@@ -19,7 +20,7 @@ and enter `n8n-nodes-firmendata` as the npm package name.
 
 | Operation | What it returns |
 |---|---|
-| **Autocomplete** | One item per company-name suggestion, from **1 character**, optionally restricted by **Country** (All, DE, CH or AT). Costs 0 credits unless live register fetching is requested. |
+| **Autocomplete** | One item per company-name suggestion, from **1 character**, optionally restricted by **Country** (All, DE, AT, CH, GB, IE, ES, PL or CZ). Costs 0 credits unless live register fetching is requested. |
 | **Search** | One item per company, with filters for country, canton, legal form, legal status, register court, federal state, city, industry, VAT ID, financial figures, founding date and more. |
 | **Get** | A single company profile |
 | **Get Financials** | A single object with multi-year financial statements. **Line Items** defaults to on; turn it off for headline figures and top-level positions only. **Scope** selects entity and/or group statements in `history.by_scope` (empty = both). **Year** selects one fiscal year (0 = all); do not combine it with **Years**, which shortens the history. |
@@ -50,7 +51,10 @@ including zero. Date filters send calendar dates (`YYYY-MM-DD`).
 **Canton** accepts multiple selections and is OR-merged with **Federal State**.
 Sorting by **Name** defaults to ascending unless **Sort Direction** is set.
 Company profiles, search hits and autocomplete hits include `country_code`
-(`DE`, `CH` or `AT`); search hits also include `registered_seat`.
+(`DE`, `AT`, `CH`, `GB`, `IE`, `ES`, `PL` or `CZ`); search hits also include
+`registered_seat`. **Register Type** includes `IE-CRO` (Ireland), `ES-RM`
+(Spain), `PL-KRS` (Poland) and `CZ-VR` (Czechia), and **Legal Form** their
+legal forms.
 
 **Company Size** accepts multiple selections: Micro (`kleinst`, § 267a HGB),
 Small (`klein`, § 267 (1) HGB) and Medium-Sized (`mittelgross`, § 267 (2) HGB).
@@ -119,8 +123,8 @@ Add **FirmenData Trigger**, select your **FirmenData API** credential, choose an
 
 | Event | Feed | Filters |
 |---|---|---|
-| **New Company** | `/v1/feeds/new-companies` | Country (All, DE, CH or AT), Federal State, Canton, Register Court, Legal Form, Industry |
-| **Insolvency Notice** | `/v1/feeds/insolvencies` | Country (DE by default, CH or AT), Federal State, Canton, Register Court, Legal Form, Industry, Category |
+| **New Company** | `/v1/feeds/new-companies` | Country (All or one of DE, AT, CH, GB, IE, ES, PL, CZ), Federal State, Canton, Register Court, Legal Form, Industry |
+| **Insolvency Notice** | `/v1/feeds/insolvencies` | Country (DE by default, or another supported country), Federal State, Canton, Register Court, Legal Form, Industry, Category |
 
 The first scheduled poll starts from now. Changing the event or filters starts
 a new stream from now. Events appear after a short release delay.

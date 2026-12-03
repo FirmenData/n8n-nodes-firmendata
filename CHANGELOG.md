@@ -1,5 +1,24 @@
 # Changelog
 
+## 2.3.0
+
+Regenerated from the updated v1 API contract. **Additive, non-breaking changes:**
+
+- Ireland (IE), Spain (ES), Poland (PL) and Czechia (CZ) are now selectable in
+  the Search and Trigger **Country** filters and in Autocomplete **Country**.
+  **Register Type** adds `IE-CRO`, `ES-RM`, `PL-KRS` and `CZ-VR`, and
+  **Legal Form** adds the Irish, Spanish, Polish and Czech legal forms, such as
+  Spółka z ograniczoną odpowiedzialnością and Společnost s ručením omezeným.
+- **Legal Status** adds `inactive`: the register shows the company as closed
+  or dormant without a deletion, and it can be reopened. It is also a possible
+  `legal_status` value on company detail, search hits and feed companies.
+- Spanish register status (`es_register.register_status`) adds `moved`, a
+  seat moved to another province; `register_status_date` is then the first
+  publication for the new register sheet.
+- Company detail: for Irish companies, `industry_categorization.wz_2025_codes`
+  entries carry `register_industry`, the register's own NACE Rev. 2 class
+  (`code`, `title`, `source`: `declared` or `derived`).
+
 ## 2.2.1
 
 - United Kingdom (GB) is now selectable in the country filter, with its legal forms.

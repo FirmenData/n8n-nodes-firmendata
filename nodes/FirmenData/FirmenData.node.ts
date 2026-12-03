@@ -5,7 +5,7 @@ import { downloadFile, pairItems, searchPages } from './routing';
 import { searchFilters } from './searchFilters';
 
 /**
- * FirmenData node — German, Austrian and Swiss company data.
+ * FirmenData node — European company register data (DE, AT, CH, GB, IE, ES, PL, CZ).
  *
  * Written in n8n's **declarative** style: each operation describes the HTTP
  * request it makes via `routing`, and n8n's own request helper executes it.
@@ -38,7 +38,7 @@ export class FirmenData implements INodeType {
     version: 1,
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
     description:
-      'Look up German, Austrian and Swiss company data: register profiles, financials, shareholders and UBO',
+      'Look up European company register data: register profiles, financials, shareholders and UBO',
     defaults: { name: 'FirmenData' },
     inputs: [NodeConnectionTypes.Main],
     outputs: [NodeConnectionTypes.Main],
@@ -201,7 +201,7 @@ export class FirmenData implements INodeType {
             name: 'Search',
             value: 'search',
             action: 'Search companies',
-            description: 'Search the German, Austrian and Swiss company registers with filters',
+            description: 'Search the European company registers with filters',
             routing: {
               request: { method: 'GET', url: '/v1/companies/search' },
               send: { paginate: true },
@@ -351,8 +351,12 @@ export class FirmenData implements INodeType {
           { name: 'All', value: '' },
           { name: 'AT', value: 'AT' },
           { name: 'CH', value: 'CH' },
+          { name: 'CZ', value: 'CZ' },
           { name: 'DE', value: 'DE' },
+          { name: 'ES', value: 'ES' },
           { name: 'GB', value: 'GB' },
+          { name: 'IE', value: 'IE' },
+          { name: 'PL', value: 'PL' },
         ],
         description: 'Restrict company-name suggestions to one country',
         displayOptions: { show: { resource: ['company'], operation: ['autocomplete'] } },

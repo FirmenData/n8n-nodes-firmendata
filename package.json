@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-firmendata",
-  "version": "2.2.1",
-  "description": "n8n node for firmendata — German, Austrian and Swiss company register data: profiles, financials, shareholders and UBO",
+  "version": "2.3.0",
+  "description": "n8n node for firmendata — European company register data (Germany, Austria, Switzerland, UK, Ireland, Spain, Poland, Czechia): profiles, financials, shareholders and UBO",
   "license": "MIT",
   "homepage": "https://firmendata.com",
   "keywords": [
@@ -11,6 +11,12 @@
     "firmendata",
     "germany",
     "german",
+    "austria",
+    "switzerland",
+    "ireland",
+    "spain",
+    "poland",
+    "czechia",
     "company-data",
     "business-registry",
     "handelsregister",

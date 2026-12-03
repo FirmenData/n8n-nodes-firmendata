@@ -63,8 +63,8 @@ const SKIP = new Map([
 ]);
 
 // not launched yet; the API hides these until launch — delete the entry to publish them
-const DARK_COUNTRIES = new Set(['IE', 'ES']);
-const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)' };
+const DARK_COUNTRIES = new Set([]);
+const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)' };
 
 // Where the spec's first sentence is not the whole story. A workflow that
 // filters on employee count and gets twelve results looks broken, so the

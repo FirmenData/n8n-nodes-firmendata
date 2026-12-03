@@ -338,7 +338,9 @@
               "AT",
               "GB",
               "IE",
-              "ES"
+              "ES",
+              "PL",
+              "CZ"
             ],
             "title": "Country Code",
             "type": "string"
@@ -2115,7 +2117,9 @@
               "AT",
               "GB",
               "IE",
-              "ES"
+              "ES",
+              "PL",
+              "CZ"
             ],
             "title": "Country Code",
             "type": "string"
@@ -2340,12 +2344,13 @@
           },
           "legal_status": {
             "default": "active",
-            "description": "Company lifecycle status according to the commercial register and insolvency notices, including Swiss Official Gazette of Commerce (SHAB) bankruptcy and composition notices.\n\n`deleted` — removed from the German, Austrian or Swiss register; for UK companies, dissolved at Companies House.\n`insolvent` — insolvency proceedings are open or preliminary measures are in force.\n`in_liquidation` — the company is dissolved (Auflösung, whether by shareholder resolution or as a consequence of insolvency) and a Liquidator is in office.\n`dissolved` — dissolved with no Liquidator in office, or an insolvency proceeding that has been lifted (Aufhebung des Verfahrens).\n`active` — default for everything else.",
+            "description": "Company lifecycle status according to register entries and insolvency notices.\n\n`deleted` — removed from the register.\n`insolvent` — insolvency proceedings are open or preliminary measures are in force.\n`in_liquidation` — the company is dissolved (Auflösung, whether by shareholder resolution or as a consequence of insolvency) and a Liquidator is in office.\n`dissolved` — dissolved with no Liquidator in office, or an insolvency proceeding that has been lifted (Aufhebung des Verfahrens).\n`inactive` — the register shows the company as closed or dormant without a deletion. The company can be reopened.\n`active` — default for everything else.",
             "enum": [
               "active",
               "in_liquidation",
               "insolvent",
               "dissolved",
+              "inactive",
               "deleted"
             ],
             "title": "Legal Status",
@@ -2823,7 +2828,9 @@
               "AT",
               "GB",
               "IE",
-              "ES"
+              "ES",
+              "PL",
+              "CZ"
             ],
             "title": "Country Code",
             "type": "string"
@@ -3181,7 +3188,7 @@
                 "type": "null"
               }
             ],
-            "description": "Current legal status derived from the timeline (`active`, `dissolved`, `in_liquidation`, `insolvent`). `null` when the German register history is not available. Swiss companies still receive their legal status from the Swiss Official Gazette of Commerce (SHAB) bankruptcy and Nachlass notices, and UK companies theirs from Companies House.",
+            "description": "Current legal status derived from register entries and insolvency notices (`active`, `dissolved`, `in_liquidation`, `insolvent`, `inactive`). An `inactive` company is registered as closed or dormant and can be reopened. `null` when the status is unavailable.",
             "examples": [
               "active"
             ],
@@ -3481,7 +3488,9 @@
           "AT",
           "GB",
           "IE",
-          "ES"
+          "ES",
+          "PL",
+          "CZ"
         ],
         "title": "Country",
         "type": "string"
@@ -3962,7 +3971,7 @@
                 "type": "null"
               }
             ],
-            "description": "Date of the act that set the current status.",
+            "description": "Date of the act that set the current status, or the first publication for the new sheet after a move.",
             "title": "Register Status Date"
           },
           "status_kind": {
@@ -3974,6 +3983,7 @@
                   "dissolved",
                   "extinct",
                   "absorbed",
+                  "moved",
                   "closed_dormant",
                   "closed_nif_revoked",
                   "closed_insolvency",
@@ -3985,7 +3995,7 @@
                 "type": "null"
               }
             ],
-            "description": "The company's register status from its BORME acts: `active`; `in_liquidation` (dissolved, being wound up); `dissolved`; `extinct` (struck off); `absorbed` (taken over in a merger); `closed_dormant` and `closed_nif_revoked` (register sheet provisionally closed after removal from the tax index or revocation of the tax number; not struck off); `closed_insolvency` (sheet closed after insolvency); `insolvent` (insolvency proceedings).",
+            "description": "The company's register status from its BORME acts: `active`; `in_liquidation` (dissolved, being wound up); `dissolved`; `extinct` (struck off); `absorbed` (taken over in a merger); `moved` (seat moved to another province); `closed_dormant` and `closed_nif_revoked` (register sheet provisionally closed after removal from the tax index or revocation of the tax number; not struck off); `closed_insolvency` (sheet closed after insolvency); `insolvent` (insolvency proceedings).",
             "examples": [
               "active"
             ],
@@ -4082,7 +4092,9 @@
               "AT",
               "GB",
               "IE",
-              "ES"
+              "ES",
+              "PL",
+              "CZ"
             ],
             "title": "Country",
             "type": "string"
@@ -6458,6 +6470,7 @@
           "in_liquidation",
           "insolvent",
           "dissolved",
+          "inactive",
           "deleted"
         ],
         "title": "LegalStatus",
@@ -8409,7 +8422,90 @@
           "Sociedad Civil Profesional",
           "Fondo de Pensiones",
           "Unión Temporal de Empresas",
-          "Otra forma (ES)"
+          "Otra forma (ES)",
+          "Spółka z ograniczoną odpowiedzialnością",
+          "Spółka akcyjna",
+          "Prosta spółka akcyjna",
+          "Spółka komandytowa",
+          "Spółka komandytowo-akcyjna",
+          "Spółka jawna",
+          "Spółka partnerska",
+          "Spółka europejska",
+          "Spółdzielnia",
+          "Przedsiębiorstwo państwowe",
+          "Oddział przedsiębiorcy zagranicznego",
+          "Oddział zagr. zakładu ubezpieczeń",
+          "Oddział zagr. zakładu reasekuracji",
+          "Towarzystwo ubezpieczeń wzajemnych",
+          "Towarzystwo reasekuracji wzajemnej",
+          "Instytut badawczy",
+          "Europejskie zgrupowanie (EZIG)",
+          "Fundacja",
+          "Stowarzyszenie",
+          "Związek stowarzyszeń",
+          "Związek zawodowy",
+          "Organizacja pracodawców",
+          "Izba gospodarcza",
+          "Cech lub izba rzemieślnicza",
+          "Samorząd gospodarczy",
+          "Samorząd zawodowy",
+          "Stowarzyszenie kultury fizycznej",
+          "Klub sportowy",
+          "Związek sportowy",
+          "Samodzielny publiczny ZOZ",
+          "Kółko rolnicze",
+          "Organizacja rolników",
+          "Inna forma (PL)",
+          "Společnost s ručením omezeným",
+          "Akciová společnost",
+          "Veřejná obchodní společnost",
+          "Komanditní společnost",
+          "Evropská společnost",
+          "Družstvo",
+          "Evropská družstevní společnost",
+          "Evropské hospodářské zájmové sdružení",
+          "Odštěpný závod zahr. právnické osoby",
+          "Odštěpný závod",
+          "Státní podnik",
+          "Národní podnik",
+          "Společný podnik",
+          "Příspěvková organizace",
+          "Zdravotní pojišťovna",
+          "Komoditní burza",
+          "Garanční fond obchodníků s CP",
+          "Státní fond ze zákona",
+          "Správa železnic, státní organizace",
+          "Česká tisková kancelář",
+          "Právnická osoba zřízená zvl. zákonem",
+          "Obec",
+          "Samostatná drobná provozovna",
+          "Podnik sdružení",
+          "Podnik politické strany",
+          "Spolek",
+          "Pobočný spolek",
+          "Zahraniční pobočný spolek",
+          "Občanské sdružení",
+          "Společenství vlastníků jednotek",
+          "Nadace",
+          "Nadační fond",
+          "Organizační složka zahr. nadace",
+          "Org. složka zahr. nadačního fondu",
+          "Ústav",
+          "Obecně prospěšná společnost",
+          "Svěřenský fond",
+          "Zahraniční svěřenský fond",
+          "Odborová organizace",
+          "Mezinárodní odborová organizace",
+          "Pobočná odborová organizace",
+          "Organizace zaměstnavatelů",
+          "Komora (hospodářská, agrární)",
+          "Zájmové sdružení právnických osob",
+          "Zájmové sdružení PO (zapsané v OR)",
+          "Zájmové sdružení",
+          "Mezinárodní nevládní organizace",
+          "Org. jednotka mez. nevládní organizace",
+          "Zvláštní org. pro zastoupení zájmů ČR",
+          "Jiná forma (CZ)"
         ],
         "title": "Rechtsform",
         "type": "string"
@@ -8571,6 +8667,45 @@
         "title": "RegisterCourt",
         "type": "string"
       },
+      "RegisterIndustry": {
+        "properties": {
+          "classification": {
+            "default": "NACE Rev. 2",
+            "description": "Classification version of `code`.",
+            "title": "Classification",
+            "type": "string"
+          },
+          "code": {
+            "description": "NACE Rev. 2 class, always NN.NN with trailing zeros.",
+            "examples": [
+              "64.20"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "source": {
+            "description": "`declared` by the company, or `derived` from an older code.",
+            "enum": [
+              "declared",
+              "derived"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "description": "Official English NACE Rev. 2 title.",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "source"
+        ],
+        "title": "RegisterIndustry",
+        "type": "object"
+      },
       "RegisterType": {
         "enum": [
           "HRA",
@@ -8583,7 +8718,9 @@
           "AT-FB",
           "GB-CR",
           "IE-CRO",
-          "ES-RM"
+          "ES-RM",
+          "PL-KRS",
+          "CZ-VR"
         ],
         "title": "RegisterType",
         "type": "string"
@@ -8776,7 +8913,9 @@
               "AT",
               "GB",
               "IE",
-              "ES"
+              "ES",
+              "PL",
+              "CZ"
             ],
             "title": "Country Code",
             "type": "string"
@@ -8861,12 +9000,13 @@
           },
           "legal_status": {
             "default": "active",
-            "description": "Company lifecycle status according to the commercial register and insolvency notices, including Swiss Official Gazette of Commerce (SHAB) bankruptcy and composition notices. Same vocabulary as `CompanyDetail.legal_status` and the `legal_status` search filter.",
+            "description": "Company lifecycle status according to register entries and insolvency notices. `inactive` means the register shows the company as closed or dormant without a deletion. The company can be reopened. Same vocabulary as `CompanyDetail.legal_status` and the `legal_status` search filter.",
             "enum": [
               "active",
               "in_liquidation",
               "insolvent",
               "dissolved",
+              "inactive",
               "deleted"
             ],
             "title": "Legal Status",
@@ -11456,6 +11596,17 @@
             "title": "Other Classifications",
             "type": "array"
           },
+          "register_industry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RegisterIndustry"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Irish companies only: the register's own NACE Rev. 2 class (declared, or derived from the register's older Rev. 1.1 code). `code` stays the internal WZ 2025 conversion. Null for section-only, ambiguous or missing codes and for other countries."
+          },
           "score": {
             "anyOf": [
               {
@@ -11745,7 +11896,9 @@
                     "AT",
                     "GB",
                     "IE",
-                    "ES"
+                    "ES",
+                    "PL",
+                    "CZ"
                   ],
                   "type": "string"
                 },
@@ -12615,7 +12768,7 @@
             }
           },
           {
-            "description": "Company lifecycle status according to the commercial register and insolvency notices, including Swiss Official Gazette of Commerce (SHAB) bankruptcy and composition notices. Multi-valued.\n\n- `active` — no insolvency or dissolution on record\n- `insolvent` — proceedings open or preliminary measures in force\n- `in_liquidation` — dissolved, with a Liquidator in office\n- `dissolved` — dissolved with no Liquidator, or a proceeding since lifted\n- `deleted` — removed from the register; outranks the others\n\nThe five are disjoint and exhaustive, so selecting every value is the same as selecting none.",
+            "description": "Company lifecycle status according to register entries and insolvency notices. Multi-valued.\n\n- `active` — default when no other status applies\n- `insolvent` — proceedings open or preliminary measures in force\n- `in_liquidation` — dissolved, with a Liquidator in office\n- `dissolved` — dissolved with no Liquidator, or a proceeding since lifted\n- `inactive` — the register shows the company as closed or dormant without a deletion. The company can be reopened.\n- `deleted` — removed from the register and takes precedence over other statuses\n\nThe statuses are disjoint and exhaustive, so selecting every value is the same as selecting none.",
             "in": "query",
             "name": "legal_status",
             "required": false,
@@ -12631,7 +12784,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Company lifecycle status according to the commercial register and insolvency notices, including Swiss Official Gazette of Commerce (SHAB) bankruptcy and composition notices. Multi-valued.\n\n- `active` — no insolvency or dissolution on record\n- `insolvent` — proceedings open or preliminary measures in force\n- `in_liquidation` — dissolved, with a Liquidator in office\n- `dissolved` — dissolved with no Liquidator, or a proceeding since lifted\n- `deleted` — removed from the register; outranks the others\n\nThe five are disjoint and exhaustive, so selecting every value is the same as selecting none.",
+              "description": "Company lifecycle status according to register entries and insolvency notices. Multi-valued.\n\n- `active` — default when no other status applies\n- `insolvent` — proceedings open or preliminary measures in force\n- `in_liquidation` — dissolved, with a Liquidator in office\n- `dissolved` — dissolved with no Liquidator, or a proceeding since lifted\n- `inactive` — the register shows the company as closed or dormant without a deletion. The company can be reopened.\n- `deleted` — removed from the register and takes precedence over other statuses\n\nThe statuses are disjoint and exhaustive, so selecting every value is the same as selecting none.",
               "examples": [
                 [
                   "insolvent",

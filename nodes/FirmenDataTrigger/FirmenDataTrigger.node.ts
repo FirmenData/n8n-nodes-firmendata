@@ -45,7 +45,7 @@ export class FirmenDataTrigger implements INodeType {
     group: ['trigger'],
     version: 1,
     subtitle: '={{$parameter["event"]}}',
-    description: 'Poll German, Austrian and Swiss company or insolvency events (Beta)',
+    description: 'Poll European company or insolvency events (Beta)',
     defaults: { name: 'FirmenData Trigger' },
     polling: true,
     inputs: [],
