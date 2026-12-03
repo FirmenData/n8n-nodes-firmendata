@@ -63,7 +63,7 @@ const SKIP = new Map([
 ]);
 
 // not launched yet; the API hides these until launch — delete the entry to publish them
-const DARK_COUNTRIES = new Set(['GB', 'IE', 'ES']);
+const DARK_COUNTRIES = new Set(['IE', 'ES']);
 const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)' };
 
 // Where the spec's first sentence is not the whole story. A workflow that
@@ -76,7 +76,7 @@ const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)' };
 const DESCRIPTION_OVERRIDE = {
   legal_status: 'Company lifecycle status from the company register and published insolvency notices',
   canton: 'Swiss address canton codes. Multiple selections are OR-merged with Federal State.',
-  rechtsform: 'Legal form in the German, Swiss or Austrian company register; select several to match any',
+  rechtsform: 'Select multiple legal forms to match companies with any of them',
   revenue_min:
     'Minimum reported revenue in EUR. Most German companies file abridged accounts with no profit-and-loss statement, so revenue is the scarcest figure — use Total Assets Min to filter on size instead',
   revenue_max: 'Maximum reported revenue in EUR. Filed by a minority of companies — see Revenue Min',
