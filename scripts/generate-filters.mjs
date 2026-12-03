@@ -17,12 +17,9 @@
  * descriptions, enum options, numeric bounds and defaults all come from the
  * spec. Adding a filter to the API and re-running this is the whole change.
  *
- * Two n8n-specific constraints shape the output, both enforced by the
- * community-node scanner (a rejection there is automatic and costs a release):
- *
- *  - options inside a `collection` must be **alphabetical by displayName**;
- *  - a field named "Limit" must default to 50, which is why the page-size
- *    field elsewhere in this node is called "Max Results".
+ * The community-node scanner requires title-cased option labels and options
+ * inside a `collection` to be alphabetical by displayName. Option values
+ * keep the official register labels and other enum values from the API.
  *
  * Display names are title-cased from the parameter name, except where the spec
  * name is a German term of art that would title-case into nonsense
@@ -200,8 +197,8 @@ function fieldName(name) {
 /** Enum value -> the label shown in the dropdown. */
 function optionName(value, paramName) {
   const override = OPTION_LABEL[paramName]?.[value];
-  if (override) return override;
-  return LOWERCASE_SLUG.test(value) ? titleCase(value.replace(/[_-]/g, ' ')) : value;
+  const label = override ?? (LOWERCASE_SLUG.test(value) ? value.replace(/[_-]/g, ' ') : value);
+  return titleCase(label);
 }
 
 /**
@@ -284,6 +281,16 @@ function buildField(param, { routing = true, useOverrides = true, allowAll = fal
       .map((value) => ({ name: optionName(value, param.name), value }))
       .sort((a, b) => a.name.localeCompare(b.name, 'en'));
     if (allowAll) options.unshift({ name: 'All', value: '' });
+    const valuesByLabel = new Map();
+    for (const { name, value } of options) {
+      if (valuesByLabel.has(name)) {
+        throw new Error(
+          `Duplicate option label ${JSON.stringify(name)} for ${param.name}: ` +
+            `${JSON.stringify(valuesByLabel.get(name))} and ${JSON.stringify(value)}`,
+        );
+      }
+      valuesByLabel.set(name, value);
+    }
     lines.push(`    type: '${info.isList ? 'multiOptions' : 'options'}',`);
     // `node-param-default-wrong-for-options`: a single-select must default to
     // one of its own values. See DEFAULT_VALUE for why that is not simply the
@@ -394,7 +401,6 @@ const header = `/**
  * Omission reasons are documented in scripts/generate-filters.mjs.
  */
 
-/* eslint n8n-nodes-base/node-param-display-name-miscased: off -- Preserve official register labels from the API. */
 import type { INodeProperties } from 'n8n-workflow';
 
 export const searchFilters: INodeProperties[] = [
@@ -438,7 +444,6 @@ const feedOutput = `/**
  * Main filters for the Beta company event feeds.
  */
 
-/* eslint n8n-nodes-base/node-param-display-name-miscased: off -- Preserve official register labels from the API. */
 import type { INodeProperties } from 'n8n-workflow';
 
 ${feedCountries.join('\n\n')}

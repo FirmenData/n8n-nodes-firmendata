@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.2
+
+Passes the current n8n community-node verification scanner. No API changes.
+
+- Filter dropdown labels are title-cased (for example "Frankfurt Am Main",
+  "Ausländische Rechtsform (HRA)"). The values sent to the API keep the
+  official register spelling, so saved workflows are unaffected.
+- Trigger: **Page Size** now defaults to **50** (was 100). Workflows that kept
+  the default page through new events in pages of 50; set 100 to restore the
+  old behaviour. Each page with events still costs 1 credit.
+- Credit details for Return All and Page Size are shown as hints under the
+  field.
+
 ## 2.2.1
 
 - United Kingdom (GB) is now selectable in the country filter, with its legal forms.

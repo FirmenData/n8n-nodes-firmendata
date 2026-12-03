@@ -33,7 +33,7 @@ function launchedEnum(values) {
 }
 
 function harness(parameters = {}, state = {}, mode = 'trigger', handler) {
-  const params = { event: 'newCompany', limit: 100, filters: {}, ...parameters };
+  const params = { event: 'newCompany', filters: {}, ...parameters };
   const http = mock.fn(handler ?? (async () => ({ data: [], next_cursor: 'empty', has_more: false })));
   const context = {
     getNodeParameter: (name, fallback) => params[name] ?? fallback,
@@ -68,11 +68,11 @@ test('first poll uses now, authenticated transport and persists an empty page cu
   assert.equal(options.method, 'GET');
   assert.equal(options.url, 'https://api.firmendata.com/v1/feeds/new-companies');
   assert.deepEqual(Object.keys(options.qs).sort(), ['limit', 'since']);
-  assert.equal(options.qs.limit, 100);
+  assert.equal(options.qs.limit, 50);
   assert.ok(Date.parse(options.qs.since) >= start && Date.parse(options.qs.since) <= Date.now());
   assert.equal(h.state.cursor, cursor);
   await h.poll();
-  assert.deepEqual(h.http.mock.calls[1].arguments[1].qs, { limit: 100, cursor });
+  assert.deepEqual(h.http.mock.calls[1].arguments[1].qs, { limit: 50, cursor });
 });
 
 test('has_more pages immediately, emits intact events and deduplicates across pages and restarts', async () => {
@@ -123,14 +123,14 @@ test('filters use canonical query names and empty values are omitted for both fe
       country: 'CH', bundesland: 'Berlin', canton: 'GE,ZH', rechtsform: 'AG (CH)',
       industry_slug: 'it', register_court: 'Berlin (Charlottenburg),München',
       ...(selectedEvent === 'insolvencyNotice' ? { category: 'Schuldenruf' } : {}),
-      limit: 100, since: h.state.since,
+      limit: 50, since: h.state.since,
     });
   }
   const h = harness({ event: 'insolvencyNotice', filters: {
     canton: [], category: [], industrySlug: [], registerCourt: [],
   } });
   await h.poll();
-  assert.deepEqual(h.http.mock.calls[0].arguments[1].qs, { country: 'DE', limit: 100, since: h.state.since });
+  assert.deepEqual(h.http.mock.calls[0].arguments[1].qs, { country: 'DE', limit: 50, since: h.state.since });
 });
 
 test('a failed later page does not consume undelivered events; retries retain the initial since', async () => {
@@ -172,6 +172,7 @@ test('event/filter edits start from now; changing page size or filter order pres
   h.params.limit = 100;
   await h.poll();
   assert.equal(h.http.mock.calls[1].arguments[1].qs.cursor, 'empty');
+  assert.equal(h.http.mock.calls[1].arguments[1].qs.limit, 100);
   h.params.country = 'CH';
   await h.poll();
   assert.equal(h.http.mock.calls[2].arguments[1].qs.cursor, undefined);
@@ -314,16 +315,18 @@ test('manual empty-day test returns nothing after one one-event page and never t
   assert.equal(h.context.getWorkflowStaticData.mock.callCount(), 0);
 });
 
-test('Page Size defaults to the common feed maximum while retaining the old parameter key', () => {
+test('Page Size defaults to 50 and retains the API bounds and billing hint', () => {
   const size = trigger.description.properties.find((p) => p.name === 'limit');
   assert.equal(size.displayName, 'Page Size');
+  assert.equal(size.default, 50);
   for (const path of ['/v1/feeds/new-companies', '/v1/feeds/insolvencies']) {
     const parameter = contract.paths[path].get.parameters.find((p) => p.name === 'limit');
-    assert.equal(size.default, parameter.schema.maximum);
+    assert.equal(size.typeOptions.minValue, parameter.schema.minimum);
     assert.equal(size.typeOptions.maxValue, parameter.schema.maximum);
   }
-  assert.match(size.description, /1 credit/);
-  assert.match(size.description, /10 pages/);
+  assert.equal(size.description, 'Max number of results to return');
+  assert.match(size.hint, /1 credit/);
+  assert.match(size.hint, /10 pages/);
 });
 
 test('trigger authenticated transport applies the same generated client identification as credentials', async () => {

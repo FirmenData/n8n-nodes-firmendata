@@ -383,14 +383,17 @@ test('date filters send only the selected calendar date, including offset dateti
   }
 });
 
-test('VAT-ID is available and official register labels retain API spelling', () => {
+test('VAT-ID is available and title-cased register labels keep their official API values', () => {
   assert.ok(filters.some((p) => p.name === 'ustIdnr'));
-  for (const name of ['registerCourt', 'registerType', 'rechtsform']) {
+  for (const [name, schema] of [
+    ['registerCourt', 'RegisterCourt'], ['registerType', 'RegisterType'], ['rechtsform', 'Rechtsform'],
+  ]) {
     const field = filters.find((p) => p.name === name);
-    for (const option of field.options) {
-      if (/[A-ZÄÖÜ]|\s|[()]/.test(option.value)) assert.equal(option.name, option.value);
-    }
+    assert.deepEqual(field.options.map((o) => o.value).sort(),
+      launchedEnum(contract.components.schemas[schema].enum).sort());
   }
+  assert.equal(filters.find((p) => p.name === 'registerCourt').options
+    .find((o) => o.value === 'Frankfurt am Main').name, 'Frankfurt Am Main');
   assert.equal(filters.find((p) => p.name === 'industrySlug').options
     .find((o) => o.value === 'other_services').name, 'Other Services');
 });

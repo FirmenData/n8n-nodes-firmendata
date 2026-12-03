@@ -530,10 +530,8 @@ export class FirmenData implements INodeType {
         name: 'returnAll',
         type: 'boolean',
         default: false,
-        // Include the billing consequences next to this choice.
-        // eslint-disable-next-line n8n-nodes-base/node-param-description-wrong-for-return-all
-        description:
-          'Whether to return all results up to the API cap of 10,000; each page of up to 50 results costs 1 credit, up to 200 credits',
+        description: 'Whether to return all results or only up to a given limit',
+        hint: 'Returns up to the API cap of 10,000 results; each page of up to 50 results costs 1 credit, up to 200 credits',
         displayOptions: { show: { resource: ['company'], operation: ['search'] } },
       },
       {
