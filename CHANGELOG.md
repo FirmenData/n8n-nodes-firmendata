@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1
+
+- United Kingdom (GB) is now selectable in the country filter, with its legal forms.
+
 ## 2.2.0
 
 Regenerated from the updated v1 API contract. **Additive, non-breaking changes:**
