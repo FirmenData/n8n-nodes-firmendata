@@ -25,11 +25,51 @@ const trigger = new FirmenDataTrigger();
 const contract = JSON.parse(readFileSync(join(root, 'contracts', 'openapi.v1.json'), 'utf8'));
 
 // Keep the launch policy in sync with scripts/generate-filters.mjs.
-const DARK_COUNTRIES = new Set(['IE', 'ES']);
-const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)' };
+const DARK_COUNTRIES = new Set(['PL']);
+const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)' };
+// Some legal-form labels carry no country suffix, so a dark country lists its
+// labels by name here.
+const DARK_LEGAL_FORMS = {
+  PL: new Set([
+    'Spółka z ograniczoną odpowiedzialnością',
+    'Spółka akcyjna',
+    'Prosta spółka akcyjna',
+    'Spółka komandytowa',
+    'Spółka komandytowo-akcyjna',
+    'Spółka jawna',
+    'Spółka partnerska',
+    'Spółka europejska',
+    'Spółdzielnia',
+    'Przedsiębiorstwo państwowe',
+    'Oddział przedsiębiorcy zagranicznego',
+    'Oddział zagr. zakładu ubezpieczeń',
+    'Oddział zagr. zakładu reasekuracji',
+    'Towarzystwo ubezpieczeń wzajemnych',
+    'Towarzystwo reasekuracji wzajemnej',
+    'Instytut badawczy',
+    'Europejskie zgrupowanie (EZIG)',
+    'Fundacja',
+    'Stowarzyszenie',
+    'Związek stowarzyszeń',
+    'Związek zawodowy',
+    'Organizacja pracodawców',
+    'Izba gospodarcza',
+    'Cech lub izba rzemieślnicza',
+    'Samorząd gospodarczy',
+    'Samorząd zawodowy',
+    'Stowarzyszenie kultury fizycznej',
+    'Klub sportowy',
+    'Związek sportowy',
+    'Samodzielny publiczny ZOZ',
+    'Kółko rolnicze',
+    'Organizacja rolników',
+    'Inna forma (PL)',
+  ]),
+};
 function launchedEnum(values) {
   return values.filter((value) => !DARK_COUNTRIES.has(value)
-    && ![...DARK_COUNTRIES].some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || value.startsWith(`${c}-`)));
+    && ![...DARK_COUNTRIES].some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || value.startsWith(`${c}-`)
+      || DARK_LEGAL_FORMS[c]?.has(value)));
 }
 
 function harness(parameters = {}, state = {}, mode = 'trigger', handler) {
