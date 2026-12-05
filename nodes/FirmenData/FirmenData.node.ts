@@ -356,6 +356,7 @@ export class FirmenData implements INodeType {
           { name: 'ES', value: 'ES' },
           { name: 'GB', value: 'GB' },
           { name: 'IE', value: 'IE' },
+          { name: 'LV', value: 'LV' },
         ],
         description: 'Restrict company-name suggestions to one country',
         displayOptions: { show: { resource: ['company'], operation: ['autocomplete'] } },

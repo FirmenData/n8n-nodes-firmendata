@@ -25,8 +25,8 @@ const trigger = new FirmenDataTrigger();
 const contract = JSON.parse(readFileSync(join(root, 'contracts', 'openapi.v1.json'), 'utf8'));
 
 // Keep the launch policy in sync with scripts/generate-filters.mjs.
-const DARK_COUNTRIES = new Set(['PL']);
-const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)' };
+const DARK_COUNTRIES = new Set(['PL', 'DK', 'BE']);
+const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)', BE: ' (BE)', LV: ' (LV)', DK: ' (DK)' };
 // Some legal-form labels carry no country suffix, so a dark country lists its
 // labels by name here.
 const DARK_LEGAL_FORMS = {
@@ -65,11 +65,67 @@ const DARK_LEGAL_FORMS = {
     'Organizacja rolników',
     'Inna forma (PL)',
   ]),
+  DK: new Set([
+    'Vēsturiska forma SPO',
+    'Vēsturiska forma ASF',
+    'Vēsturiska forma KOR',
+    'Vēsturiska forma SAA',
+    'Vēsturiska forma SPA',
+    'Vēsturiska forma PRO',
+    'Interessentskab',
+    'Kommanditselskab',
+    'Medarbejderinvesteringsselskab',
+    'Partrederi',
+    'Aktieselskab',
+    'Kommanditaktieselskab/Partnerselskab',
+    'Anpartsselskab',
+    'Iværksætterselskab',
+    'Fond',
+    'Trust',
+    'Erhvervsdrivende fond',
+    'Forening',
+    'Frivillig forening',
+    'Andelsselskab (-forening)',
+    'Andelsselskab med begrænset ansvar',
+    'Forening/selskab med begrænset ansvar',
+    'Selskab med begrænset ansvar',
+    'Forening med begrænset ansvar',
+    'Europæisk økonomisk firmagruppe',
+    'Filial af udenlandsk aktieselskab',
+    'Filial af udenlandsk anpartsselskab',
+    'Filial af udl. virksomhed m.b.a.',
+    'SCE-selskab',
+    'Filial af udenlandsk SCE-selskab',
+    'Filial af anden udenlandsk virksomhed',
+    'Anden udenlandsk virksomhed',
+    'Fast forretningssted af EØFG',
+    'Statslig administrativ enhed',
+    'Selvstændig offentlig virksomhed',
+    'Amtskommune',
+    'Region',
+    'Primærkommune',
+    'Folkekirkelig institution',
+    'Enhed under oprettelse',
+    'Øvrige virksomhedsformer',
+    'Særlig finansiel virksomhed',
+    'SE-selskab',
+    'Filial af SE-selskab',
+    'Grønlandsk afdeling af udl. virksomhed',
+    'Anden form (DK)',
+  ]),
 };
-function launchedEnum(values) {
-  return values.filter((value) => !DARK_COUNTRIES.has(value)
-    && ![...DARK_COUNTRIES].some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || value.startsWith(`${c}-`)
-      || DARK_LEGAL_FORMS[c]?.has(value)));
+// Mirrors the generator: a dark country code is removed from country pickers
+// only. Other vocabularies may share the spelling (canton BE is Bern, not
+// Belgium), so legal forms and register types are matched by their own
+// country markers and every other enum is left whole.
+function launchedEnum(values, kind = 'country') {
+  const dark = [...DARK_COUNTRIES];
+  return values.filter((value) => {
+    if (kind === 'country') return !DARK_COUNTRIES.has(value);
+    if (kind === 'rechtsform') return !dark.some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || DARK_LEGAL_FORMS[c]?.has(value));
+    if (kind === 'register_type') return !dark.some((c) => value.startsWith(`${c}-`));
+    return true;
+  });
 }
 
 function harness(parameters = {}, state = {}, mode = 'trigger', handler) {
@@ -269,7 +325,7 @@ test('generated feed pickers match launched endpoint enum values and category is
       const name = field.name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
       const param = contract.paths[path].get.parameters.find((p) => p.name === name);
       assert.ok(param, `Missing parameter ${name} in ${path}`);
-      assert.deepEqual(field.options.map((o) => o.value).sort(), launchedEnum(resolve(resolve(param.schema).items).enum).sort());
+      assert.deepEqual(field.options.map((o) => o.value).sort(), launchedEnum(resolve(resolve(param.schema).items).enum, name).sort());
     }
     assert.equal(filters.some((p) => p.name === 'category'), selectedEvent === 'insolvencyNotice');
     assert.ok(filters.some((p) => p.name === 'registerCourt' && p.type === 'multiOptions'));
