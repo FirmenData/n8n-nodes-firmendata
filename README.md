@@ -19,7 +19,7 @@ and enter `n8n-nodes-firmendata` as the npm package name.
 
 | Operation | What it returns |
 |---|---|
-| **Autocomplete** | One item per company-name suggestion, from **1 character**, optionally restricted by **Country** (All, DE, AT, CH, GB, IE, ES or CZ). Costs 0 credits unless live register fetching is requested. |
+| **Autocomplete** | One item per company-name suggestion, from **1 character**, optionally restricted by **Country** (All, DE, AT, CH, GB, IE, ES, CZ or LV). Costs 0 credits unless live register fetching is requested. |
 | **Search** | One item per company, with filters for country, canton, legal form, legal status, register court, federal state, city, industry, VAT ID, financial figures, founding date and more. |
 | **Get** | A single company profile |
 | **Get Financials** | A single object with multi-year financial statements. **Line Items** defaults to on; turn it off for headline figures and top-level positions only. **Scope** selects entity and/or group statements in `history.by_scope` (empty = both). **Year** selects one fiscal year (0 = all); do not combine it with **Years**, which shortens the history. |
@@ -50,7 +50,7 @@ including zero. Date filters send calendar dates (`YYYY-MM-DD`).
 **Canton** accepts multiple selections and is OR-merged with **Federal State**.
 Sorting by **Name** defaults to ascending unless **Sort Direction** is set.
 Company profiles, search hits and autocomplete hits include `country_code`
-(`DE`, `AT`, `CH`, `GB`, `IE`, `ES` or `CZ`); search hits also include
+(`DE`, `AT`, `CH`, `GB`, `IE`, `ES`, `CZ` or `LV`); search hits also include
 `registered_seat`.
 
 **Company Size** accepts multiple selections: Micro (`kleinst`, § 267a HGB),
@@ -120,8 +120,8 @@ Add **FirmenData Trigger**, select your **FirmenData API** credential, choose an
 
 | Event | Feed | Filters |
 |---|---|---|
-| **New Company** | `/v1/feeds/new-companies` | Country (All, DE, AT, CH, GB, IE, ES or CZ), Federal State, Canton, Register Court, Legal Form, Industry |
-| **Insolvency Notice** | `/v1/feeds/insolvencies` | Country (DE by default, AT, CH, GB, IE, ES or CZ), Federal State, Canton, Register Court, Legal Form, Industry, Category |
+| **New Company** | `/v1/feeds/new-companies` | Country (All, DE, AT, CH, GB, IE, ES, CZ or LV), Federal State, Canton, Register Court, Legal Form, Industry |
+| **Insolvency Notice** | `/v1/feeds/insolvencies` | Country (DE by default, AT, CH, GB, IE, ES, CZ or LV), Federal State, Canton, Register Court, Legal Form, Industry, Category |
 
 The first scheduled poll starts from now. Changing the event or filters starts
 a new stream from now. Events appear after a short release delay.

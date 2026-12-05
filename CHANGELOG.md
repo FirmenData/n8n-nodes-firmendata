@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.4.0 (2026-12-05)
+
+Regenerated from the updated v1 API contract. **Additive, non-breaking changes:**
+
+- Latvia (LV) is now selectable in the Search and Trigger **Country** filters
+  and in Autocomplete **Country**. **Register Type** adds `LV-UR`, and
+  **Legal Form** adds the Latvian legal forms, such as Sabiedrība ar
+  ierobežotu atbildību or Akciju sabiedrība.
+- Company profiles of Latvian companies include `lv_register` (registration
+  number, SEPA creditor identifier, legal form, status and its date,
+  registration and removal dates, how a deleted company ended, capital and
+  former names). `company_number` carries the Latvian registration number.
+- Legal status events can name the Latvian register (`urlv`)
+  among their `sources`.
+
 ## 2.3.0 (2026-12-04)
 
 Regenerated from the updated v1 API contract. **Additive, non-breaking changes:**

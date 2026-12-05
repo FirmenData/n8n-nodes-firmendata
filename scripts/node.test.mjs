@@ -37,8 +37,8 @@ const filters = properties.find((p) => p.name === 'filters').options;
 const contract = JSON.parse(readFileSync(join(root, 'contracts', 'openapi.v1.json'), 'utf8'));
 
 // Keep the launch policy in sync with scripts/generate-filters.mjs.
-const DARK_COUNTRIES = new Set(['PL']);
-const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)' };
+const DARK_COUNTRIES = new Set(['PL', 'DK', 'BE']);
+const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)', BE: ' (BE)', LV: ' (LV)', DK: ' (DK)' };
 // Some legal-form labels carry no country suffix, so a dark country lists its
 // labels by name here.
 const DARK_LEGAL_FORMS = {
@@ -77,12 +77,70 @@ const DARK_LEGAL_FORMS = {
     'Organizacja rolników',
     'Inna forma (PL)',
   ]),
+  DK: new Set([
+    'Vēsturiska forma SPO',
+    'Vēsturiska forma ASF',
+    'Vēsturiska forma KOR',
+    'Vēsturiska forma SAA',
+    'Vēsturiska forma SPA',
+    'Vēsturiska forma PRO',
+    'Interessentskab',
+    'Kommanditselskab',
+    'Medarbejderinvesteringsselskab',
+    'Partrederi',
+    'Aktieselskab',
+    'Kommanditaktieselskab/Partnerselskab',
+    'Anpartsselskab',
+    'Iværksætterselskab',
+    'Fond',
+    'Trust',
+    'Erhvervsdrivende fond',
+    'Forening',
+    'Frivillig forening',
+    'Andelsselskab (-forening)',
+    'Andelsselskab med begrænset ansvar',
+    'Forening/selskab med begrænset ansvar',
+    'Selskab med begrænset ansvar',
+    'Forening med begrænset ansvar',
+    'Europæisk økonomisk firmagruppe',
+    'Filial af udenlandsk aktieselskab',
+    'Filial af udenlandsk anpartsselskab',
+    'Filial af udl. virksomhed m.b.a.',
+    'SCE-selskab',
+    'Filial af udenlandsk SCE-selskab',
+    'Filial af anden udenlandsk virksomhed',
+    'Anden udenlandsk virksomhed',
+    'Fast forretningssted af EØFG',
+    'Statslig administrativ enhed',
+    'Selvstændig offentlig virksomhed',
+    'Amtskommune',
+    'Region',
+    'Primærkommune',
+    'Folkekirkelig institution',
+    'Enhed under oprettelse',
+    'Øvrige virksomhedsformer',
+    'Særlig finansiel virksomhed',
+    'SE-selskab',
+    'Filial af SE-selskab',
+    'Grønlandsk afdeling af udl. virksomhed',
+    'Anden form (DK)',
+  ]),
 };
-function launchedEnum(values) {
-  return values.filter((value) => !DARK_COUNTRIES.has(value)
-    && ![...DARK_COUNTRIES].some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || value.startsWith(`${c}-`)
-      || DARK_LEGAL_FORMS[c]?.has(value)));
+// Mirrors the generator: a dark country code is removed from country pickers
+// only. Other vocabularies may share the spelling (canton BE is Bern, not
+// Belgium), so legal forms and register types are matched by their own
+// country markers and every other enum is left whole.
+function launchedEnum(values, kind = 'country') {
+  const dark = [...DARK_COUNTRIES];
+  return values.filter((value) => {
+    if (kind === 'country') return !DARK_COUNTRIES.has(value);
+    if (kind === 'rechtsform') return !dark.some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || DARK_LEGAL_FORMS[c]?.has(value));
+    if (kind === 'register_type') return !dark.some((c) => value.startsWith(`${c}-`));
+    return true;
+  });
 }
+
+const ENUM_KIND = { Country: 'country', Rechtsform: 'rechtsform', RegisterType: 'register_type' };
 
 // A small routing harness: resolve the declarations with n8n's own expression
 // evaluator, then send the resulting request to a mocked HTTP helper. n8n
@@ -269,7 +327,8 @@ test('generated Country, Canton and Register Type pickers include launched contr
   ]) {
     const filter = filters.find((p) => p.name === name);
     assert.equal(filter.type, type);
-    assert.deepEqual(filter.options.map((o) => o.value).sort(), launchedEnum(contract.components.schemas[schema].enum).sort());
+    assert.deepEqual(filter.options.map((o) => o.value).sort(),
+      launchedEnum(contract.components.schemas[schema].enum, ENUM_KIND[schema] ?? 'other').sort());
   }
   assert.equal(filters.find((p) => p.name === 'country').default, 'DE');
   assert.deepEqual(filters.find((p) => p.name === 'canton').default, []);
@@ -308,7 +367,7 @@ test('Search sends country, comma-joined cantons, federal states and Swiss legal
     qs: { country: 'CH', canton: 'GE,ZH', bundesland: 'Berlin', rechtsform: 'AG (CH),GmbH (CH)' },
   });
   const legalForm = filters.find((p) => p.name === 'rechtsform');
-  assert.deepEqual(legalForm.options.map((o) => o.value).sort(), launchedEnum(contract.components.schemas.Rechtsform.enum).sort());
+  assert.deepEqual(legalForm.options.map((o) => o.value).sort(), launchedEnum(contract.components.schemas.Rechtsform.enum, 'rechtsform').sort());
 });
 
 test('Search omits empty location filters and leaves name ordering to the API', async () => {
@@ -430,7 +489,7 @@ test('VAT-ID is available and title-cased register labels keep their official AP
   ]) {
     const field = filters.find((p) => p.name === name);
     assert.deepEqual(field.options.map((o) => o.value).sort(),
-      launchedEnum(contract.components.schemas[schema].enum).sort());
+      launchedEnum(contract.components.schemas[schema].enum, ENUM_KIND[schema] ?? 'other').sort());
   }
   assert.equal(filters.find((p) => p.name === 'registerCourt').options
     .find((o) => o.value === 'Frankfurt am Main').name, 'Frankfurt Am Main');
