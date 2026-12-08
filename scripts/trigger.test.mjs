@@ -25,60 +25,79 @@ const trigger = new FirmenDataTrigger();
 const contract = JSON.parse(readFileSync(join(root, 'contracts', 'openapi.v1.json'), 'utf8'));
 
 // Keep the launch policy in sync with scripts/generate-filters.mjs.
-const DARK_COUNTRIES = new Set(['PL']);
-const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)' };
+const DARK_COUNTRIES = new Set(['DK']);
+const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)', BE: ' (BE)', LV: ' (LV)', DK: ' (DK)' };
 // Some legal-form labels carry no country suffix, so a dark country lists its
 // labels by name here.
 const DARK_LEGAL_FORMS = {
-  PL: new Set([
-    'Spółka z ograniczoną odpowiedzialnością',
-    'Spółka akcyjna',
-    'Prosta spółka akcyjna',
-    'Spółka komandytowa',
-    'Spółka komandytowo-akcyjna',
-    'Spółka jawna',
-    'Spółka partnerska',
-    'Spółka europejska',
-    'Spółdzielnia',
-    'Przedsiębiorstwo państwowe',
-    'Oddział przedsiębiorcy zagranicznego',
-    'Oddział zagr. zakładu ubezpieczeń',
-    'Oddział zagr. zakładu reasekuracji',
-    'Towarzystwo ubezpieczeń wzajemnych',
-    'Towarzystwo reasekuracji wzajemnej',
-    'Instytut badawczy',
-    'Europejskie zgrupowanie (EZIG)',
-    'Fundacja',
-    'Stowarzyszenie',
-    'Związek stowarzyszeń',
-    'Związek zawodowy',
-    'Organizacja pracodawców',
-    'Izba gospodarcza',
-    'Cech lub izba rzemieślnicza',
-    'Samorząd gospodarczy',
-    'Samorząd zawodowy',
-    'Stowarzyszenie kultury fizycznej',
-    'Klub sportowy',
-    'Związek sportowy',
-    'Samodzielny publiczny ZOZ',
-    'Kółko rolnicze',
-    'Organizacja rolników',
-    'Inna forma (PL)',
+  DK: new Set([
+    'Interessentskab',
+    'Kommanditselskab',
+    'Medarbejderinvesteringsselskab',
+    'Partrederi',
+    'Aktieselskab',
+    'Kommanditaktieselskab/Partnerselskab',
+    'Anpartsselskab',
+    'Iværksætterselskab',
+    'Fonde og andre selvejende institutioner',
+    'Trust',
+    'Erhvervsdrivende fond',
+    'Forening',
+    'Frivillig forening',
+    'Andelsselskab (-forening)',
+    'Andelsselskab med begrænset ansvar',
+    'Forening/selskab med begrænset ansvar',
+    'Selskab med begrænset ansvar',
+    'Forening med begrænset ansvar',
+    'Europæisk økonomisk firmagruppe',
+    'Filial af udenlandsk aktieselskab',
+    'Filial af udenlandsk anpartsselskab',
+    'Filial af udl. virksomhed m.b.a.',
+    'SCE-selskab',
+    'Filial af udenlandsk SCE-selskab',
+    'Filial af anden udenlandsk virksomhed',
+    'Anden udenlandsk virksomhed',
+    'Fast forretningssted af EØFG',
+    'Statslig administrativ enhed',
+    'Selvstændig offentlig virksomhed',
+    'Amtskommune',
+    'Region',
+    'Primærkommune',
+    'Folkekirkelige institutioner',
+    'Enhed under oprettelse',
+    'Øvrige virksomhedsformer',
+    'Særlig finansiel virksomhed',
+    'SE-selskab',
+    'Filial af SE-selskab',
+    'Grønlandsk afdeling af udl. virksomhed',
+    'Anden form (DK)',
   ]),
 };
-function launchedEnum(values) {
-  return values.filter((value) => !DARK_COUNTRIES.has(value)
-    && ![...DARK_COUNTRIES].some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || value.startsWith(`${c}-`)
-      || DARK_LEGAL_FORMS[c]?.has(value)));
+// Mirrors the generator: a dark country code is removed from country pickers
+// only. Other vocabularies may share the spelling (canton BE is Bern, not
+// Belgium), so legal forms, register types and regions are matched by their
+// own country markers and every other enum is left whole.
+function launchedEnum(values, kind = 'country') {
+  const dark = [...DARK_COUNTRIES];
+  return values.filter((value) => {
+    if (kind === 'country') return !DARK_COUNTRIES.has(value);
+    if (kind === 'rechtsform') return !dark.some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || DARK_LEGAL_FORMS[c]?.has(value));
+    if (kind === 'register_type' || kind === 'region') return !dark.some((c) => value.startsWith(`${c}-`));
+    return true;
+  });
 }
 
+// Version 1 unless `version` is given: most tests predate version 2 and the
+// polling logic is shared; the version-2 tests below cover what differs.
 function harness(parameters = {}, state = {}, mode = 'trigger', handler) {
-  const params = { event: 'newCompany', filters: {}, ...parameters };
+  const { version = 1, ...rest } = parameters;
+  const params = { event: 'newCompany', filters: {}, ...rest };
   const http = mock.fn(handler ?? (async () => ({ data: [], next_cursor: 'empty', has_more: false })));
   const context = {
-    getNodeParameter: (name, fallback) => params[name] ?? fallback,
+    // n8n resolves dotted names ("options.limit") inside collections.
+    getNodeParameter: (name, fallback) => name.split('.').reduce((value, key) => value?.[key], params) ?? fallback,
     getMode: () => mode,
-    getNode: () => ({ name: 'FirmenData Trigger', type: 'firmenDataTrigger', typeVersion: 1 }),
+    getNode: () => ({ name: 'FirmenData Trigger', type: 'firmenDataTrigger', typeVersion: version }),
     getWorkflowStaticData: mock.fn((scope) => {
       assert.equal(scope, 'node');
       return state;
@@ -254,7 +273,8 @@ test('generated feed pickers match launched endpoint enum values and category is
     ['newCompany', '/v1/feeds/new-companies'], ['insolvencyNotice', '/v1/feeds/insolvencies'],
   ]) {
     const filters = trigger.description.properties.find((p) => p.name === 'filters'
-      && p.displayOptions.show.event.includes(selectedEvent)).options;
+      && p.displayOptions.show.event.includes(selectedEvent)
+      && !p.displayOptions.show['@version']?.includes(2)).options;
     const country = trigger.description.properties.find((p) => p.name === 'country'
       && p.displayOptions.show.event.includes(selectedEvent));
     assert.deepEqual(country.options.map((o) => o.value).filter(Boolean).sort(),
@@ -269,7 +289,7 @@ test('generated feed pickers match launched endpoint enum values and category is
       const name = field.name.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
       const param = contract.paths[path].get.parameters.find((p) => p.name === name);
       assert.ok(param, `Missing parameter ${name} in ${path}`);
-      assert.deepEqual(field.options.map((o) => o.value).sort(), launchedEnum(resolve(resolve(param.schema).items).enum).sort());
+      assert.deepEqual(field.options.map((o) => o.value).sort(), launchedEnum(resolve(resolve(param.schema).items).enum, name).sort());
     }
     assert.equal(filters.some((p) => p.name === 'category'), selectedEvent === 'insolvencyNotice');
     assert.ok(filters.some((p) => p.name === 'registerCourt' && p.type === 'multiOptions'));
@@ -357,6 +377,10 @@ test('manual empty-day test returns nothing after one one-event page and never t
 
 test('Page Size defaults to 50 and retains the API bounds and billing hint', () => {
   const size = trigger.description.properties.find((p) => p.name === 'limit');
+  assert.deepEqual(size.displayOptions.show, { '@version': [1] });
+  assert.deepEqual(trigger.description.properties.find((p) => p.name === 'options').options, [
+    { ...size, displayOptions: undefined },
+  ].map(({ displayOptions, ...rest }) => rest));
   assert.equal(size.displayName, 'Page Size');
   assert.equal(size.default, 50);
   for (const path of ['/v1/feeds/new-companies', '/v1/feeds/insolvencies']) {
@@ -430,4 +454,49 @@ test('existing n8n API and operation errors retain their identity, message and d
       && error.message === message && error.description === description);
     assert.deepEqual(h.state, saved);
   }
+});
+
+const shownFor = (event, version) => trigger.description.properties.filter((p) => {
+  const show = p.displayOptions?.show ?? {};
+  return (!show.event || show.event.includes(event)) && (!show['@version'] || show['@version'].includes(version));
+});
+
+test('version 2: no notice, New Company country in Filters, Page Size in Options', () => {
+  assert.deepEqual(trigger.description.version, [1, 2]);
+  assert.equal(trigger.description.defaultVersion, 2);
+  assert.ok(!trigger.description.properties.some((p) => p.type === 'notice'));
+  assert.match(trigger.description.properties.find((p) => p.name === 'event').description, /starts from now/);
+  assert.deepEqual(shownFor('newCompany', 2).map((p) => p.name), ['event', 'filters', 'options']);
+  assert.deepEqual(shownFor('insolvencyNotice', 2).map((p) => p.name), ['event', 'country', 'filters', 'options']);
+  assert.equal(shownFor('insolvencyNotice', 2).find((p) => p.name === 'country').required, true);
+  assert.deepEqual(shownFor('newCompany', 1).map((p) => p.name).sort(), ['country', 'event', 'filters', 'limit']);
+  const filters = shownFor('newCompany', 2).find((p) => p.name === 'filters').options;
+  const names = filters.map((p) => p.displayName);
+  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'en')));
+  const country = filters.find((p) => p.name === 'country');
+  assert.equal(country.default, 'DE');
+  assert.deepEqual(country.options.map((o) => o.value).sort(), launchedEnum(contract.components.schemas.Country.enum).sort());
+});
+
+test('version 2 reads the New Company country from Filters and Page Size from Options', async () => {
+  let h = harness({ version: 2, filters: { country: 'PL', canton: ['ZH'] }, options: { limit: 20 } });
+  await h.poll();
+  assert.deepEqual(h.http.mock.calls[0].arguments[1].qs, { country: 'PL', canton: 'ZH', limit: 20, since: h.state.since });
+  // Without them: all countries, 50 per page. A stray top-level value from version 1 is ignored.
+  h = harness({ version: 2, country: 'CH', limit: 5 });
+  await h.poll();
+  assert.deepEqual(h.http.mock.calls[0].arguments[1].qs, { limit: 50, since: h.state.since });
+  h = harness({ version: 2, event: 'insolvencyNotice', country: 'LV', filters: { category: ['Maksātnespējas process'] } });
+  await h.poll();
+  assert.deepEqual(h.http.mock.calls[0].arguments[1].qs,
+    { country: 'LV', category: 'Maksātnespējas process', limit: 50, since: h.state.since });
+});
+
+test('version 1 and version 2 with the same selection continue the same stream', async () => {
+  const v1 = harness({ country: 'AT', limit: 10 });
+  await v1.poll();
+  const v2 = harness({ version: 2, filters: { country: 'AT' }, options: { limit: 10 } }, structuredClone(v1.state));
+  await v2.poll();
+  assert.equal(v2.state.stream, v1.state.stream);
+  assert.equal(v2.http.mock.calls[0].arguments[1].qs.cursor, 'empty');
 });

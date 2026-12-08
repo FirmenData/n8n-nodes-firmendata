@@ -1,5 +1,59 @@
 # Changelog
 
+## 2.4.0 (2026-12-08)
+
+Changes asked for in the n8n verification review, as **node version 2**, plus
+the countries and filters of the current v1 API contract (1.3.0). Workflows
+saved with version 1 keep working unchanged; new nodes are version 2.
+
+### Node version 2 (FirmenData and FirmenData Trigger)
+
+- Optional parameters live in collections. Get Financials: **Line Items**,
+  **Scope**, **Year** and **Years** are in Options. Download Document:
+  **Document ID**, **File ID**, **Download File** and **Fetch Live From
+  Register** (was Fetch Realtime) are in Options. Autocomplete: **Country** is
+  in Options. Trigger: the New Company **Country** is in Filters (leave it out
+  for all countries) and **Page Size** is in Options.
+- **List → Get** pages for you: **Return All** reads the whole list, otherwise
+  **Limit** (default 50) caps it. It emits one item per company, not one page
+  object; the Cursor and Page Size options are gone.
+- **Search** has no Cursor filter; Return All and Limit already page.
+- The trigger's Feed Status notice is gone (n8n never showed its text). The
+  start point is in the Event description; credit costs stay in the Page Size
+  hint and the README.
+- Version 1 nodes keep their top-level fields. The README lists what moved.
+
+### Countries and filters (both versions)
+
+- Poland (PL), Belgium (BE) and Latvia (LV) are selectable in the Search and
+  Trigger **Country** filters and Autocomplete **Country**, with their legal
+  forms and register types (`PL-KRS`, `BE-KBO`, `LV-UR`). Denmark stays hidden
+  until launch.
+- Search adds **Region** (federal states, provinces, voivodeships and counties
+  of every country, shown as `DE/Bayern`, sent as `DE-BY`) and **Legal Form
+  Category** (cross-country groups such as Limited Company).
+- Insolvency **Category** adds the Polish, Latvian, Spanish, Czech and UK/Irish
+  notice types.
+- Labels that n8n's title-casing garbled (for example "ČEská Tisková
+  Kancelář") are shown in English; the values sent are unchanged, so saved
+  workflows are unaffected.
+- Live-fetch descriptions name the UK (Companies House) where it applies and
+  say that other countries have no live surcharge.
+
+### Response additions (from the contract)
+
+- Company profiles of Latvian companies include `lv_register`, with quarterly
+  employee counts and the tax rating. `company_number` carries the Latvian
+  registration number. Belgian `be_register` adds `seat_country`, LEI data
+  adds `ultimate_parent`, and contact data can carry `direct_marketing_notice`.
+- Legal status events can name the Latvian register (`urlv`) among their
+  `sources`.
+
+### Tooling
+
+- The submission gate runs scanner `@n8n/scan-community-package@1.6.0` (was
+  1.5.0).
+
 ## 2.3.0 (2026-12-04)
 
 Regenerated from the updated v1 API contract. **Additive, non-breaking changes:**

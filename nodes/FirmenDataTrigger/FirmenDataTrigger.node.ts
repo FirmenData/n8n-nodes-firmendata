@@ -2,6 +2,7 @@
 import type {
   IDataObject,
   INodeExecutionData,
+  INodeProperties,
   INodeType,
   INodeTypeDescription,
   IPollFunctions,
@@ -13,6 +14,7 @@ import {
   insolvencyCountry,
   insolvencyFilters,
   newCompanyCountry,
+  newCompanyCountryFilter,
   newCompanyFilters,
 } from './feedFilters';
 
@@ -36,6 +38,33 @@ interface FeedState {
   seenIds?: string[];
 }
 
+const V1 = { '@version': [1] };
+const V2 = { '@version': [2] };
+
+const pageSize: INodeProperties = {
+  displayName: 'Page Size',
+  name: 'limit',
+  type: 'number',
+  typeOptions: { minValue: 1, maxValue: 100 },
+  default: 50,
+  description: 'Max number of results to return',
+  hint: 'Events per page; each page with events costs 1 credit (empty pages are free), and one poll fetches at most 10 pages',
+};
+
+/**
+ * Version 2 (2.4.0, n8n verification review) moves the New Company country
+ * into Filters and Page Size into Options. Version 1 keeps both at the top
+ * level so workflows saved before keep their values; these fields show only
+ * on version-1 nodes.
+ */
+const version1Fields: INodeProperties[] = [
+  {
+    ...newCompanyCountry,
+    displayOptions: { show: { ...V1, event: ['newCompany'] } },
+  },
+  { ...pageSize, displayOptions: { show: V1 } },
+];
+
 // Polling triggers have no execute method and cannot be used as AI tools.
 export class FirmenDataTrigger implements INodeType {
   description: INodeTypeDescription = {
@@ -43,9 +72,10 @@ export class FirmenDataTrigger implements INodeType {
     name: 'firmenDataTrigger',
     icon: { light: 'file:firmendata.svg', dark: 'file:firmendata.dark.svg' },
     group: ['trigger'],
-    version: 1,
+    version: [1, 2],
+    defaultVersion: 2,
     subtitle: '={{$parameter["event"]}}',
-    description: 'Poll German, Austrian and Swiss company or insolvency events (Beta)',
+    description: 'Poll new companies or insolvency notices from the company registers (Beta)',
     defaults: { name: 'FirmenData Trigger' },
     polling: true,
     inputs: [],
@@ -62,24 +92,14 @@ export class FirmenDataTrigger implements INodeType {
           { name: 'Insolvency Notice', value: 'insolvencyNotice' },
           { name: 'New Company', value: 'newCompany' },
         ],
+        description:
+          'Feed to poll. The first scheduled poll starts from now, and changing the event or filters starts again from now.',
       },
       {
-        displayName: 'Feed Status',
-        name: 'feedNotice',
-        type: 'notice',
-        default:
-          'Beta feeds start from now on the first poll. Each page with events costs 1 credit; empty pages are free.',
-      },
-      { ...newCompanyCountry, displayOptions: { show: { event: ['newCompany'] } } },
-      { ...insolvencyCountry, displayOptions: { show: { event: ['insolvencyNotice'] } } },
-      {
-        displayName: 'Page Size',
-        name: 'limit',
-        type: 'number',
-        typeOptions: { minValue: 1, maxValue: 100 },
-        default: 50,
-        description: 'Max number of results to return',
-        hint: 'Events per page; each page with events costs 1 credit (empty pages are free), and one poll fetches at most 10 pages',
+        // Always set: the insolvency feed is polled per country, DE by default.
+        ...insolvencyCountry,
+        required: true,
+        displayOptions: { show: { event: ['insolvencyNotice'] } },
       },
       {
         displayName: 'Filters',
@@ -87,8 +107,20 @@ export class FirmenDataTrigger implements INodeType {
         type: 'collection',
         placeholder: 'Add Filter',
         default: {},
-        displayOptions: { show: { event: ['newCompany'] } },
+        displayOptions: { show: { ...V1, event: ['newCompany'] } },
         options: newCompanyFilters,
+      },
+      {
+        displayName: 'Filters',
+        name: 'filters',
+        type: 'collection',
+        placeholder: 'Add Filter',
+        default: {},
+        displayOptions: { show: { ...V2, event: ['newCompany'] } },
+        // Leaving Country out means all countries.
+        options: [...newCompanyFilters, newCompanyCountryFilter].sort((a, b) =>
+          a.displayName.localeCompare(b.displayName, 'en'),
+        ),
       },
       {
         displayName: 'Filters',
@@ -99,17 +131,34 @@ export class FirmenDataTrigger implements INodeType {
         displayOptions: { show: { event: ['insolvencyNotice'] } },
         options: insolvencyFilters,
       },
+      {
+        displayName: 'Options',
+        name: 'options',
+        type: 'collection',
+        placeholder: 'Add Option',
+        default: {},
+        displayOptions: { show: V2 },
+        options: [pageSize],
+      },
+      ...version1Fields,
     ],
   };
 
   async poll(this: IPollFunctions): Promise<INodeExecutionData[][] | null> {
     const event = this.getNodeParameter('event') as string;
     const endpoint = event === 'insolvencyNotice' ? 'insolvencies' : 'new-companies';
-    const filters = this.getNodeParameter('filters', {}) as Record<string, string[]>;
+    const filters = this.getNodeParameter('filters', {}) as Record<string, string[] | string>;
     const qs: IDataObject = {};
-    const country = this.getNodeParameter(
-      'country',
-      event === 'insolvencyNotice' ? 'DE' : '',
+    // Version 2 keeps the New Company country in Filters and Page Size in
+    // Options; version 1 has both at the top level. The insolvency country
+    // stays at the top level in both.
+    const version2 = this.getNode().typeVersion >= 2;
+    const country = (
+      event === 'insolvencyNotice'
+        ? this.getNodeParameter('country', 'DE')
+        : version2
+          ? (filters.country ?? '')
+          : this.getNodeParameter('country', '')
     ) as string;
     if (country) qs.country = country;
     for (const [field, parameter] of [
@@ -120,7 +169,7 @@ export class FirmenDataTrigger implements INodeType {
       ['registerCourt', 'register_court'],
       ...(event === 'insolvencyNotice' ? [['category', 'category']] : []),
     ]) {
-      const values = filters[field];
+      const values = filters[field] as string[] | undefined;
       if (values?.length) qs[parameter] = [...values].sort().join(',');
     }
 
@@ -135,7 +184,9 @@ export class FirmenDataTrigger implements INodeType {
       delete state.cursor;
       delete state.seenIds;
     }
-    qs.limit = manual ? 1 : (this.getNodeParameter('limit', 50) as number);
+    qs.limit = manual
+      ? 1
+      : (this.getNodeParameter(version2 ? 'options.limit' : 'limit', 50) as number);
     let cursor = state.cursor;
     const seen = new Set(state.seenIds ?? []);
     const items: INodeExecutionData[] = [];

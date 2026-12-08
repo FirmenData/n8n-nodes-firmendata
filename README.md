@@ -1,7 +1,8 @@
 # n8n-nodes-firmendata
 
 An [n8n](https://n8n.io) community node for [firmendata](https://firmendata.com) —
-German, Austrian and Swiss company register data: profiles, annual financial
+company register data for Germany, Austria, Switzerland, the United Kingdom,
+Ireland, Spain, Poland, Czechia, Belgium and Latvia: profiles, annual financial
 statements, shareholders, UBO chains and register history, plus polling triggers
 for new companies and insolvency notices.
 
@@ -13,21 +14,39 @@ for new companies and insolvency notices.
 Follow the [community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/)
 and enter `n8n-nodes-firmendata` as the npm package name.
 
+## Node versions
+
+New nodes are **version 2**. Version 2 keeps optional parameters in **Options**
+and **Filters** collections, pages **List → Get** for you and has no manual
+Search cursor. Workflows saved with version 1 keep working unchanged; to move
+one to version 2, add a new FirmenData node and set the moved parameters in its
+Options. What moved:
+
+| Operation | Version 1 (top level) | Version 2 |
+|---|---|---|
+| Company → Autocomplete | Country | Options → Country |
+| Company → Get Financials | Line Items, Scope, Year, Years | Options |
+| Company → Download Document | Document ID, File ID, Fetch Realtime, Download File | Options (Fetch Realtime is **Fetch Live From Register**) |
+| Company → Search | Filters → Cursor | removed: Return All and Limit page for you |
+| List → Get | Options → Cursor, Page Size; one item per page | **Return All** / **Limit**; one item per company |
+| Trigger, New Company | Country | Filters → Country (leave it out for all countries) |
+| Trigger | Page Size | Options → Page Size |
+
 ## Operations
 
 ### Company
 
 | Operation | What it returns |
 |---|---|
-| **Autocomplete** | One item per company-name suggestion, from **1 character**, optionally restricted by **Country** (All, DE, AT, CH, GB, IE, ES or CZ). Costs 0 credits unless live register fetching is requested. |
-| **Search** | One item per company, with filters for country, canton, legal form, legal status, register court, federal state, city, industry, VAT ID, financial figures, founding date and more. |
+| **Autocomplete** | One item per company-name suggestion, from **1 character**, optionally restricted by **Country** in Options (All, DE, AT, CH, GB, IE, ES, PL, CZ, BE or LV). Costs 0 credits unless live register fetching is requested. |
+| **Search** | One item per company, with filters for country, region, canton, legal form, legal form category, legal status, register court, federal state, city, industry, VAT ID, financial figures, founding date and more. |
 | **Get** | A single company profile |
-| **Get Financials** | A single object with multi-year financial statements. **Line Items** defaults to on; turn it off for headline figures and top-level positions only. **Scope** selects entity and/or group statements in `history.by_scope` (empty = both). **Year** selects one fiscal year (0 = all); do not combine it with **Years**, which shortens the history. |
+| **Get Financials** | A single object with multi-year financial statements. In Options, **Line Items** defaults to on (also when not added); turn it off for headline figures and top-level positions only. **Scope** selects entity and/or group statements in `history.by_scope` (empty = both). **Year** selects one fiscal year (0 = all); do not combine it with **Years**, which shortens the history. |
 | **Get Shareholders** | A single cap table from the most recent Gesellschafterliste (GmbH/UG) |
 | **Get UBO** | A single object with ultimate beneficial owners and ownership chains |
 | **Get History** | A single object with chronological register history |
 | **List Documents** | One item per available document, including older versions, with labels, dates and availability information |
-| **Download Document** | A single object with a download URL and document metadata; enable **Download File** to also return the file in binary property `data` |
+| **Download Document** | A single object with a download URL and document metadata; enable **Download File** in Options to also return the file in binary property `data` |
 
 All Company Get operations, List Documents and Download Document take a
 **Company ID (`eu_id`)**, returned by Search and Autocomplete.
@@ -47,30 +66,40 @@ Only filters you add are sent. Yes/no filters offer **Any**, **Yes** and **No**;
 Any leaves that filter unset. Numeric filters send the value you choose,
 including zero. Date filters send calendar dates (`YYYY-MM-DD`).
 
-**Canton** accepts multiple selections and is OR-merged with **Federal State**.
+**Region** selects regions in any country (federal states, provinces,
+voivodeships, counties), listed as `DE/Bayern`, `PL/Mazowieckie` and so on;
+the API receives the region key (`DE-BY`, `PL-14`). **Canton**, **Federal
+State**, **Region** and **City** are OR-merged into one location filter.
+**Legal Form Category** selects a cross-country group such as Limited Company
+(GmbH, UG, Ltd, s.r.o., sp. z o.o.).
+A few legal-form and insolvency labels that n8n's title-casing would garble
+(for example Česká tisková kancelář) are shown in English; the value sent is
+the official one.
 Sorting by **Name** defaults to ascending unless **Sort Direction** is set.
 Company profiles, search hits and autocomplete hits include `country_code`
-(`DE`, `AT`, `CH`, `GB`, `IE`, `ES` or `CZ`); search hits also include
+(`DE`, `AT`, `CH`, `GB`, `IE`, `ES`, `PL`, `CZ`, `BE` or `LV`); search hits also include
 `registered_seat`.
 
 **Company Size** accepts multiple selections: Micro (`kleinst`, § 267a HGB),
 Small (`klein`, § 267 (1) HGB) and Medium-Sized (`mittelgross`, § 267 (2) HGB).
 
 **Fetch Live From Register** is an optional setting on Get, Get Financials,
-Get History, Get Shareholders, Get UBO and Autocomplete. It requests current
-information from the German register. Live prices per call are **10 credits**
+Get History, Get Shareholders, Get UBO, Autocomplete and Download Document. It
+requests current information from the German register (and, for UK companies
+on Get, Get History, Get UBO and Get Financials, from Companies House). Live prices per call are **10 credits**
 for Get or Get History (normally 1), **20** for Get Financials (normally 5) or
 Get Shareholders (normally 10), **50** for Get UBO (normally 20), and **5** for
 Autocomplete (normally 0); see the
-[plans page](https://firmendata.com/en/plans). Austrian and Swiss company
-lookups have no live surcharge. Live Autocomplete requires at least 3 characters.
+[plans page](https://firmendata.com/en/plans). Companies of other countries
+have no live surcharge. Live Autocomplete requires at least 3 characters and
+runs only for all countries or DE.
 On Get Financials it checks for new annual accounts in the German register or,
 for UK companies, at Companies House; a German company already checked that day
 (UTC) is answered from that check at the live price.
 
 For a specific document version, pass its `document_id` from List Documents
 and select the matching **File Type**. **Document ID** cannot be combined with
-**File ID** or **Fetch Realtime**. Register extracts have no `document_id`;
+**File ID** or **Fetch Live From Register**. Register extracts have no `document_id`;
 download them by **File Type**. The download response includes `document_id`
 and `label`. **Download File** defaults to off. The document call costs
 **60 credits**, or **70** with live fetching
@@ -86,7 +115,7 @@ Both operations cost **0 credits**. Lists are created and edited in the web app.
 | Operation | What it returns |
 |---|---|
 | **Get Many** | One item per list you own, with its ID and name |
-| **Get** | A single response object containing a page of companies in the selected **List ID** and pagination metadata; optional **Page Size** and **Cursor** select further pages |
+| **Get** | One item per company in the selected **List ID**. **Return All** reads the whole list; otherwise **Limit** (default 50) caps it. The node follows the API's pages itself. |
 
 ### Typical flow
 
@@ -120,8 +149,8 @@ Add **FirmenData Trigger**, select your **FirmenData API** credential, choose an
 
 | Event | Feed | Filters |
 |---|---|---|
-| **New Company** | `/v1/feeds/new-companies` | Country (All, DE, AT, CH, GB, IE, ES or CZ), Federal State, Canton, Register Court, Legal Form, Industry |
-| **Insolvency Notice** | `/v1/feeds/insolvencies` | Country (DE by default, AT, CH, GB, IE, ES or CZ), Federal State, Canton, Register Court, Legal Form, Industry, Category |
+| **New Company** | `/v1/feeds/new-companies` | Country (DE, AT, CH, GB, IE, ES, PL, CZ, BE or LV; leave it out for all), Federal State, Canton, Register Court, Legal Form, Industry |
+| **Insolvency Notice** | `/v1/feeds/insolvencies` | Country (DE by default, AT, CH, GB, IE, ES, PL, CZ, BE or LV), Federal State, Canton, Register Court, Legal Form, Industry, Category |
 
 The first scheduled poll starts from now. Changing the event or filters starts
 a new stream from now. Events appear after a short release delay.
@@ -134,7 +163,7 @@ several selections match any of them. Use **Canton** for Swiss companies. On the
 insolvency feed this is the company's register court, not the insolvency court.
 **Schuldenruf** notices are included only when explicitly selected in **Category**.
 
-**Page Size** controls events per page (1–100, default **50**). Each poll follows
+**Page Size** (in Options) controls events per page (1–100, default **50**). Each poll follows
 at most **10 pages**, so a page size of 1 can still cost 10 credits in one poll.
 Each page with events costs **1 credit**; empty pages are free. Duplicate-only
 pages still cost 1 credit. Remaining pages continue on the next scheduled poll.
