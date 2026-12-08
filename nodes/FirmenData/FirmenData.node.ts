@@ -1,11 +1,11 @@
 import type { INodeProperties, INodeType, INodeTypeDescription } from 'n8n-workflow';
 import { NodeConnectionTypes } from 'n8n-workflow';
 
-import { downloadFile, pairItems, searchPages } from './routing';
+import { downloadFile, listPages, pairItems, searchPages } from './routing';
 import { searchFilters } from './searchFilters';
 
 /**
- * FirmenData node — German, Austrian and Swiss company data.
+ * FirmenData node — company register data from the FirmenData API.
  *
  * Written in n8n's **declarative** style: each operation describes the HTTP
  * request it makes via `routing`, and n8n's own request helper executes it.
@@ -26,19 +26,308 @@ import { searchFilters } from './searchFilters';
  * Options inside each `options: []` array are ordered alphabetically by
  * display name. n8n's linter enforces that; keep it when adding operations.
  *
- * Search paginates through routing.ts's searchPages; Download File fetches
- * the presigned URL without our credential.
+ * Search and List → Get page through routing.ts; Download File fetches the
+ * presigned URL without our credential.
+ *
+ * ## Versions
+ *
+ * Version 2 (2.4.0, n8n verification review) keeps optional parameters in
+ * Options collections, pages List → Get for the user (Return All / Limit,
+ * one item per company) and drops the manual Search cursor. Version 1 stays
+ * for workflows saved before: its parameters are stored at the top level, and
+ * moving them would silently drop a saved Year, Scope or Document ID. The
+ * version-1-only fields live in `version1Fields` below, shown only on
+ * version-1 nodes; new nodes are always version 2.
  */
+
+const V1 = { '@version': [1] };
+const V2 = { '@version': [2] };
+
+// These mirror the API's published credit costs (contract operation descriptions).
+// Update this table whenever those published costs change.
+// The contract links to https://firmendata.com/en/plans for these prices.
+const LIVE_COSTS = {
+  get: [10, 1],
+  history: [10, 1],
+  shareholders: [20, 10],
+  ubo: [50, 20],
+  autocomplete: [5, 0],
+  financials: [20, 5],
+} as const;
+
+type LiveOperation = keyof typeof LIVE_COSTS;
+
+function liveOption(operation: LiveOperation): INodeProperties {
+  const [liveCost, normalCost] = LIVE_COSTS[operation];
+  const descriptions: Record<LiveOperation, string> = {
+    get: `Whether to refresh the company from the German register, or Companies House for a UK company; costs ${liveCost} credits instead of ${normalCost}; no live surcharge for other countries`,
+    history: `Whether to refresh the history from the German register, or Companies House for a UK company; costs ${liveCost} credits instead of ${normalCost}; no live surcharge for other countries`,
+    shareholders: `Whether to fetch the current shareholder list from the German register; costs ${liveCost} credits instead of ${normalCost}; no live surcharge for other countries`,
+    ubo: `Whether to refetch German shareholder lists along the ownership chain, or refresh a UK company from Companies House; costs ${liveCost} credits instead of ${normalCost}; no live surcharge for other countries`,
+    autocomplete: `Whether to also search the German register live for new companies; costs ${liveCost} credits instead of ${normalCost}; requires at least 3 characters and runs only for all countries or DE`,
+    financials: `Whether to check the German register or UK Companies House live for new annual accounts; costs ${liveCost} credits instead of ${normalCost}; a company already checked today (UTC) is answered from that check; no live surcharge for other companies`,
+  };
+  return {
+    displayName: 'Fetch Live From Register',
+    name: 'fetchRealtime',
+    type: 'boolean',
+    default: false,
+    description: descriptions[operation],
+    routing: { request: { qs: { fetch_realtime: '={{$value}}' } } },
+  };
+}
+
+const autocompleteCountry: INodeProperties = {
+  displayName: 'Country',
+  name: 'country',
+  type: 'options',
+  default: '',
+  options: [
+    { name: 'All', value: '' },
+    { name: 'AT', value: 'AT' },
+    { name: 'BE', value: 'BE' },
+    { name: 'CH', value: 'CH' },
+    { name: 'CZ', value: 'CZ' },
+    { name: 'DE', value: 'DE' },
+    { name: 'ES', value: 'ES' },
+    { name: 'GB', value: 'GB' },
+    { name: 'IE', value: 'IE' },
+    { name: 'LV', value: 'LV' },
+    { name: 'PL', value: 'PL' },
+  ],
+  description: 'Restrict company-name suggestions to one country',
+  routing: { request: { qs: { country: '={{$value || undefined}}' } } },
+};
+
+const financialsLineItems: INodeProperties = {
+  displayName: 'Line Items',
+  name: 'details',
+  type: 'boolean',
+  default: true,
+  description:
+    'Whether to include the structured profit-and-loss and balance-sheet rows as filed. They make the response many times larger.',
+  routing: { request: { qs: { details: '={{$value}}' } } },
+};
+
+const financialsScope: INodeProperties = {
+  displayName: 'Scope',
+  name: 'scope',
+  type: 'multiOptions',
+  default: [],
+  options: [
+    {
+      name: 'Entity Statements',
+      value: 'entity',
+      description: 'Single-entity Jahresabschluss',
+    },
+    {
+      name: 'Group Statements',
+      value: 'group',
+      description: 'Consolidated Konzernabschluss',
+    },
+  ],
+  description: 'Which statements history.by_scope carries in full; leave empty for both',
+  routing: {
+    request: { qs: { scope: '={{$value?.length ? $value : undefined}}' } },
+  },
+};
+
+const financialsYear: INodeProperties = {
+  displayName: 'Year',
+  name: 'year',
+  type: 'number',
+  typeOptions: { minValue: 0, maxValue: 2100, numberPrecision: 0 },
+  default: 0,
+  description: 'Only this fiscal year in each series. 0 = all. Do not combine with Years.',
+  routing: { request: { qs: { year: '={{$value || undefined}}' } } },
+};
+
+const financialsYears: INodeProperties = {
+  displayName: 'Years',
+  name: 'years',
+  type: 'number',
+  typeOptions: { minValue: 0 },
+  default: 0,
+  description:
+    'Keep only the most recent N fiscal years in each series. 0 returns the full history.',
+  routing: { request: { qs: { years: '={{ $value || undefined }}' } } },
+};
+
+const downloadDocumentId: INodeProperties = {
+  displayName: 'Document ID',
+  name: 'documentId',
+  type: 'string',
+  default: '',
+  placeholder: 'doc_12345',
+  description: 'Document ID from List Documents; leave empty for the latest version',
+  routing: { request: { qs: { document_id: '={{$value || undefined}}' } } },
+};
+
+const downloadFileToggle: INodeProperties = {
+  displayName: 'Download File',
+  name: 'downloadFile',
+  type: 'boolean',
+  default: false,
+  description:
+    'Whether to return the file as binary data; the document call costs 60 credits (70 with live fetching), the file fetch is free, and the URL expires after 15 minutes',
+};
+
+const downloadFileId: INodeProperties = {
+  displayName: 'File ID',
+  name: 'fileId',
+  type: 'string',
+  default: '',
+  placeholder: 'file_12345',
+  description:
+    'Stored file identifier from the company detail; cannot be combined with Document ID',
+  routing: { request: { qs: { file_id: '={{$value || undefined}}' } } },
+};
+
+const downloadFetchRealtime = {
+  name: 'fetchRealtime',
+  type: 'boolean',
+  default: false,
+  routing: { request: { qs: { fetch_realtime: '={{$value || undefined}}' } } },
+} as const;
+
+/**
+ * Parameters of version-1 nodes that version 2 moved into collections or
+ * replaced. Shown only on version-1 nodes, so existing workflows keep their
+ * saved values; see "Versions" above.
+ */
+const version1Fields: INodeProperties[] = [
+  {
+    displayName: 'Operation',
+    name: 'operation',
+    type: 'options',
+    noDataExpression: true,
+    displayOptions: { show: { ...V1, resource: ['list'] } },
+    default: 'getMany',
+    options: [
+      {
+        name: 'Get',
+        value: 'get',
+        action: 'Get a list',
+        description: 'Get one page of companies in a list; costs 0 credits',
+        routing: {
+          request: {
+            method: 'GET',
+            url: '=/v1/lists/{{ encodeURIComponent($parameter.listId) }}',
+          },
+          output: { postReceive: [pairItems] },
+        },
+      },
+      {
+        name: 'Get Many',
+        value: 'getMany',
+        action: 'Get many lists',
+        description: 'Get your lists; costs 0 credits',
+        routing: {
+          request: { method: 'GET', url: '/v1/lists' },
+          output: {
+            postReceive: [{ type: 'rootProperty', properties: { property: 'data' } }, pairItems],
+          },
+        },
+      },
+    ],
+  },
+  {
+    displayName: 'Options',
+    name: 'listOptions',
+    type: 'collection',
+    default: {},
+    placeholder: 'Add Option',
+    displayOptions: { show: { ...V1, resource: ['list'], operation: ['get'] } },
+    options: [
+      {
+        displayName: 'Cursor',
+        name: 'cursor',
+        type: 'string',
+        default: '',
+        description: 'Pass pagination.next_cursor from the previous page',
+        routing: { request: { qs: { cursor: '={{$value || undefined}}' } } },
+      },
+      {
+        displayName: 'Page Size',
+        name: 'pageSize',
+        type: 'number',
+        default: 100,
+        typeOptions: { minValue: 1, maxValue: 500 },
+        description: 'Companies to return per page; costs 0 credits',
+        routing: { request: { qs: { limit: '={{$value}}' } } },
+      },
+    ],
+  },
+  ...(['autocomplete', 'financials'] as const).map((operation): INodeProperties => ({
+    displayName: 'Options',
+    name: 'options',
+    type: 'collection',
+    default: {},
+    placeholder: 'Add Option',
+    displayOptions: {
+      show: { ...V1, resource: ['company'], operation: [operation] },
+    },
+    options: [liveOption(operation)],
+  })),
+  {
+    ...downloadFileToggle,
+    displayOptions: {
+      show: { ...V1, resource: ['company'], operation: ['downloadDocument'] },
+    },
+  },
+  {
+    ...autocompleteCountry,
+    displayOptions: {
+      show: { ...V1, resource: ['company'], operation: ['autocomplete'] },
+    },
+  },
+  ...[financialsLineItems, financialsScope, financialsYear, financialsYears].map(
+    (field): INodeProperties => ({
+      ...field,
+      displayOptions: {
+        show: { ...V1, resource: ['company'], operation: ['financials'] },
+      },
+    }),
+  ),
+  ...[
+    downloadDocumentId,
+    downloadFileId,
+    {
+      ...downloadFetchRealtime,
+      displayName: 'Fetch Realtime',
+      description:
+        'Whether to fetch a fresh document from the German registries before resolving the download URL. Cannot be combined with Document ID.',
+    },
+  ].map((field): INodeProperties => ({
+    ...field,
+    displayOptions: {
+      show: { ...V1, resource: ['company'], operation: ['downloadDocument'] },
+    },
+  })),
+  {
+    displayName: 'Filters',
+    name: 'filters',
+    type: 'collection',
+    placeholder: 'Add Filter',
+    default: {},
+    displayOptions: {
+      show: { ...V1, resource: ['company'], operation: ['search'] },
+    },
+    options: searchFilters,
+  },
+];
+
 export class FirmenData implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'FirmenData',
     name: 'firmenData',
     icon: { light: 'file:firmendata.svg', dark: 'file:firmendata.dark.svg' },
     group: ['transform'],
-    version: 1,
+    version: [1, 2],
+    defaultVersion: 2,
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
     description:
-      'Look up German, Austrian and Swiss company data: register profiles, financials, shareholders and UBO',
+      'Look up European company register data: profiles, financials, shareholders and UBO',
     defaults: { name: 'FirmenData' },
     inputs: [NodeConnectionTypes.Main],
     outputs: [NodeConnectionTypes.Main],
@@ -201,7 +490,7 @@ export class FirmenData implements INodeType {
             name: 'Search',
             value: 'search',
             action: 'Search companies',
-            description: 'Search the German, Austrian and Swiss company registers with filters',
+            description: 'Search the company registers with filters',
             routing: {
               request: { method: 'GET', url: '/v1/companies/search' },
               send: { paginate: true },
@@ -217,25 +506,35 @@ export class FirmenData implements INodeType {
         ],
       },
 
+      // List operations differ by version: version 2 pages for the user and
+      // emits one item per company; version 1 (below, with its other fields)
+      // returns one page as a single object.
       {
         displayName: 'Operation',
         name: 'operation',
         type: 'options',
         noDataExpression: true,
-        displayOptions: { show: { resource: ['list'] } },
+        displayOptions: { show: { ...V2, resource: ['list'] } },
         default: 'getMany',
         options: [
           {
             name: 'Get',
             value: 'get',
             action: 'Get a list',
-            description: 'Get one page of companies in a list; costs 0 credits',
+            description: 'Get the companies in a list; costs 0 credits',
             routing: {
               request: {
                 method: 'GET',
                 url: '=/v1/lists/{{ encodeURIComponent($parameter.listId) }}',
               },
-              output: { postReceive: [pairItems] },
+              send: { paginate: true },
+              operations: { pagination: listPages },
+              output: {
+                postReceive: [
+                  { type: 'rootProperty', properties: { property: 'data' } },
+                  pairItems,
+                ],
+              },
             },
           },
           {
@@ -266,102 +565,35 @@ export class FirmenData implements INodeType {
         displayOptions: { show: { resource: ['list'], operation: ['get'] } },
       },
       {
-        displayName: 'Options',
-        name: 'listOptions',
-        type: 'collection',
-        default: {},
-        placeholder: 'Add Option',
-        displayOptions: { show: { resource: ['list'], operation: ['get'] } },
-        options: [
-          {
-            displayName: 'Cursor',
-            name: 'cursor',
-            type: 'string',
-            default: '',
-            description: 'Pass pagination.next_cursor from the previous page',
-            routing: { request: { qs: { cursor: '={{$value || undefined}}' } } },
-          },
-          {
-            displayName: 'Page Size',
-            name: 'pageSize',
-            type: 'number',
-            default: 100,
-            typeOptions: { minValue: 1, maxValue: 500 },
-            description: 'Companies to return per page; costs 0 credits',
-            routing: { request: { qs: { limit: '={{$value}}' } } },
-          },
-        ],
-      },
-
-      // These mirror the API's published credit costs (contract operation descriptions).
-      // Update this table whenever those published costs change.
-      // The contract links to https://firmendata.com/en/plans for these prices.
-      ...(
-        [
-          ['get', 10, 1],
-          ['history', 10, 1],
-          ['shareholders', 20, 10],
-          ['ubo', 50, 20],
-          ['autocomplete', 5, 0],
-          ['financials', 20, 5],
-        ] as const
-      ).map(([operation, liveCost, normalCost]): INodeProperties => ({
-        displayName: 'Options',
-        name: 'options',
-        type: 'collection',
-        default: {},
-        placeholder: 'Add Option',
-        displayOptions: { show: { resource: ['company'], operation: [operation] } },
-        options: [
-          {
-            displayName: 'Fetch Live From Register',
-            name: 'fetchRealtime',
-            type: 'boolean',
-            default: false,
-            description:
-              operation === 'financials'
-                ? `Whether to check the German register or UK Companies House live for new annual accounts; costs ${liveCost} credits instead of ${normalCost}; a company already checked today (UTC) is answered from that check; no live surcharge for other companies`
-                : `Whether to fetch live from the German register; costs ${liveCost} credits instead of ${normalCost}` +
-                  (operation === 'autocomplete'
-                    ? '; requires at least 3 characters'
-                    : '; no live surcharge for Austrian or Swiss companies'),
-            routing: { request: { qs: { fetch_realtime: '={{$value}}' } } },
-          },
-        ],
-      })),
-      {
-        displayName: 'Download File',
-        name: 'downloadFile',
+        displayName: 'Return All',
+        name: 'returnAll',
         type: 'boolean',
         default: false,
-        description:
-          'Whether to return the file as binary data; the document call costs 60 credits (70 with live fetching), the file fetch is free, and the URL expires after 15 minutes',
-        displayOptions: { show: { resource: ['company'], operation: ['downloadDocument'] } },
+        description: 'Whether to return all results or only up to a given limit',
+        displayOptions: {
+          show: { ...V2, resource: ['list'], operation: ['get'] },
+        },
+      },
+      {
+        displayName: 'Limit',
+        name: 'limit',
+        type: 'number',
+        typeOptions: { minValue: 1 },
+        default: 50,
+        description: 'Max number of results to return',
+        displayOptions: {
+          show: {
+            ...V2,
+            resource: ['list'],
+            operation: ['get'],
+            returnAll: [false],
+          },
+        },
       },
 
       // ---------------------------------------------------------------
       // Autocomplete
       // ---------------------------------------------------------------
-      {
-        displayName: 'Country',
-        name: 'country',
-        type: 'options',
-        default: '',
-        options: [
-          { name: 'All', value: '' },
-          { name: 'AT', value: 'AT' },
-          { name: 'CH', value: 'CH' },
-          { name: 'CZ', value: 'CZ' },
-          { name: 'DE', value: 'DE' },
-          { name: 'ES', value: 'ES' },
-          { name: 'GB', value: 'GB' },
-          { name: 'IE', value: 'IE' },
-          { name: 'LV', value: 'LV' },
-        ],
-        description: 'Restrict company-name suggestions to one country',
-        displayOptions: { show: { resource: ['company'], operation: ['autocomplete'] } },
-        routing: { request: { qs: { country: '={{$value || undefined}}' } } },
-      },
       {
         displayName: 'Query',
         name: 'q',
@@ -370,7 +602,9 @@ export class FirmenData implements INodeType {
         default: '',
         placeholder: 'siemens',
         description: 'Company-name fragment. At least 1 character.',
-        displayOptions: { show: { resource: ['company'], operation: ['autocomplete'] } },
+        displayOptions: {
+          show: { resource: ['company'], operation: ['autocomplete'] },
+        },
         routing: { request: { qs: { q: '={{$value}}' } } },
       },
       {
@@ -383,8 +617,21 @@ export class FirmenData implements INodeType {
         typeOptions: { minValue: 1, maxValue: 25 },
         default: 10,
         description: 'Max number of suggestions to return (up to 25)',
-        displayOptions: { show: { resource: ['company'], operation: ['autocomplete'] } },
+        displayOptions: {
+          show: { resource: ['company'], operation: ['autocomplete'] },
+        },
         routing: { request: { qs: { limit: '={{$value}}' } } },
+      },
+      {
+        displayName: 'Options',
+        name: 'options',
+        type: 'collection',
+        default: {},
+        placeholder: 'Add Option',
+        displayOptions: {
+          show: { ...V2, resource: ['company'], operation: ['autocomplete'] },
+        },
+        options: [autocompleteCountry, liveOption('autocomplete')],
       },
 
       // ---------------------------------------------------------------
@@ -415,52 +662,37 @@ export class FirmenData implements INodeType {
         },
       },
 
+      ...(['get', 'history', 'shareholders', 'ubo'] as const).map((operation): INodeProperties => ({
+        displayName: 'Options',
+        name: 'options',
+        type: 'collection',
+        default: {},
+        placeholder: 'Add Option',
+        displayOptions: {
+          show: { resource: ['company'], operation: [operation] },
+        },
+        options: [liveOption(operation)],
+      })),
+
       // ---------------------------------------------------------------
       // Get Financials
       // ---------------------------------------------------------------
       {
-        displayName: 'Line Items',
-        name: 'details',
-        type: 'boolean',
-        default: true,
-        description:
-          'Whether to include the structured profit-and-loss and balance-sheet rows as filed. They make the response many times larger.',
-        displayOptions: { show: { resource: ['company'], operation: ['financials'] } },
-        routing: { request: { qs: { details: '={{$value}}' } } },
-      },
-      {
-        displayName: 'Scope',
-        name: 'scope',
-        type: 'multiOptions',
-        default: [],
+        displayName: 'Options',
+        name: 'options',
+        type: 'collection',
+        default: {},
+        placeholder: 'Add Option',
+        displayOptions: {
+          show: { ...V2, resource: ['company'], operation: ['financials'] },
+        },
         options: [
-          { name: 'Entity Statements', value: 'entity', description: 'Single-entity Jahresabschluss' },
-          { name: 'Group Statements', value: 'group', description: 'Consolidated Konzernabschluss' },
+          liveOption('financials'),
+          financialsLineItems,
+          financialsScope,
+          financialsYear,
+          financialsYears,
         ],
-        description: 'Which statements history.by_scope carries in full; leave empty for both',
-        displayOptions: { show: { resource: ['company'], operation: ['financials'] } },
-        routing: { request: { qs: { scope: '={{$value?.length ? $value : undefined}}' } } },
-      },
-      {
-        displayName: 'Year',
-        name: 'year',
-        type: 'number',
-        typeOptions: { minValue: 0, maxValue: 2100, numberPrecision: 0 },
-        default: 0,
-        description: 'Only this fiscal year in each series. 0 = all. Do not combine with Years.',
-        displayOptions: { show: { resource: ['company'], operation: ['financials'] } },
-        routing: { request: { qs: { year: '={{$value || undefined}}' } } },
-      },
-      {
-        displayName: 'Years',
-        name: 'years',
-        type: 'number',
-        typeOptions: { minValue: 0 },
-        default: 0,
-        description:
-          'Keep only the most recent N fiscal years in each series. 0 returns the full history.',
-        displayOptions: { show: { resource: ['company'], operation: ['financials'] } },
-        routing: { request: { qs: { years: '={{ $value || undefined }}' } } },
       },
 
       // ---------------------------------------------------------------
@@ -476,44 +708,46 @@ export class FirmenData implements INodeType {
           { name: 'Articles of Association', value: 'articles_of_association' },
           { name: 'Company Registration', value: 'company_registration' },
           { name: 'Model Protocol', value: 'model_protocol' },
-          { name: 'Register Extract (Chronological)', value: 'register_extract_chronological' },
-          { name: 'Register Extract (Current)', value: 'register_extract_current' },
+          {
+            name: 'Register Extract (Chronological)',
+            value: 'register_extract_chronological',
+          },
+          {
+            name: 'Register Extract (Current)',
+            value: 'register_extract_current',
+          },
           { name: 'Shareholder List', value: 'shareholder_list' },
         ],
         description: 'Document type to download; must match the selected Document ID',
-        displayOptions: { show: { resource: ['company'], operation: ['downloadDocument'] } },
+        displayOptions: {
+          show: { resource: ['company'], operation: ['downloadDocument'] },
+        },
         routing: { request: { qs: { file_type: '={{$value}}' } } },
       },
       {
-        displayName: 'Document ID',
-        name: 'documentId',
-        type: 'string',
-        default: '',
-        placeholder: 'doc_12345',
-        description: 'Document ID from List Documents; leave empty for the latest version',
-        displayOptions: { show: { resource: ['company'], operation: ['downloadDocument'] } },
-        routing: { request: { qs: { document_id: '={{$value || undefined}}' } } },
-      },
-      {
-        displayName: 'File ID',
-        name: 'fileId',
-        type: 'string',
-        default: '',
-        placeholder: 'file_12345',
-        description:
-          'Stored file identifier from the company detail; cannot be combined with Document ID',
-        displayOptions: { show: { resource: ['company'], operation: ['downloadDocument'] } },
-        routing: { request: { qs: { file_id: '={{$value || undefined}}' } } },
-      },
-      {
-        displayName: 'Fetch Realtime',
-        name: 'fetchRealtime',
-        type: 'boolean',
-        default: false,
-        description:
-          'Whether to fetch a fresh document from the German registries before resolving the download URL. Cannot be combined with Document ID.',
-        displayOptions: { show: { resource: ['company'], operation: ['downloadDocument'] } },
-        routing: { request: { qs: { fetch_realtime: '={{$value || undefined}}' } } },
+        displayName: 'Options',
+        name: 'options',
+        type: 'collection',
+        default: {},
+        placeholder: 'Add Option',
+        displayOptions: {
+          show: {
+            ...V2,
+            resource: ['company'],
+            operation: ['downloadDocument'],
+          },
+        },
+        options: [
+          downloadDocumentId,
+          downloadFileToggle,
+          {
+            ...downloadFetchRealtime,
+            displayName: 'Fetch Live From Register',
+            description:
+              'Whether to fetch a fresh document from the German register before resolving the download URL; costs 70 credits instead of 60; cannot be combined with Document ID',
+          },
+          downloadFileId,
+        ],
       },
 
       // ---------------------------------------------------------------
@@ -526,7 +760,9 @@ export class FirmenData implements INodeType {
         default: '',
         placeholder: 'Siemens',
         description: 'Free-text keyword. Leave empty to filter only.',
-        displayOptions: { show: { resource: ['company'], operation: ['search'] } },
+        displayOptions: {
+          show: { resource: ['company'], operation: ['search'] },
+        },
         routing: { request: { qs: { q: '={{$value || undefined}}' } } },
       },
       {
@@ -536,7 +772,9 @@ export class FirmenData implements INodeType {
         default: false,
         description: 'Whether to return all results or only up to a given limit',
         hint: 'Returns up to the API cap of 10,000 results; each page of up to 50 results costs 1 credit, up to 200 credits',
-        displayOptions: { show: { resource: ['company'], operation: ['search'] } },
+        displayOptions: {
+          show: { resource: ['company'], operation: ['search'] },
+        },
       },
       {
         displayName: 'Limit',
@@ -547,7 +785,11 @@ export class FirmenData implements INodeType {
         description:
           'Max number of results to return; each page of up to 50 results costs 1 credit',
         displayOptions: {
-          show: { resource: ['company'], operation: ['search'], returnAll: [false] },
+          show: {
+            resource: ['company'],
+            operation: ['search'],
+            returnAll: [false],
+          },
         },
       },
       {
@@ -556,13 +798,18 @@ export class FirmenData implements INodeType {
         type: 'collection',
         placeholder: 'Add Filter',
         default: {},
-        displayOptions: { show: { resource: ['company'], operation: ['search'] } },
+        displayOptions: {
+          show: { ...V2, resource: ['company'], operation: ['search'] },
+        },
         // Generated from contracts/openapi.v1.json using the deliberate subset
         // in scripts/generate-filters.mjs, with enum pickers. Regenerate
         // with `npm run generate`; `npm run generate -- --check` fails CI when
-        // the contract has moved and this file has not.
-        options: searchFilters,
+        // the contract has moved and this file has not. Version 2 pages for
+        // the user, so it has no Cursor filter.
+        options: searchFilters.filter((filter) => filter.name !== 'cursor'),
       },
+
+      ...version1Fields,
     ],
   };
 }

@@ -59,54 +59,16 @@ const SKIP = new Map([
   ['avg_birth_year_max', 'average board birth year — obscure outside research use'],
 ]);
 
-// not launched yet; the API hides these until launch — delete the entry to publish them
-const DARK_COUNTRIES = new Set(['PL', 'DK', 'BE']);
+// Not launched yet; the API hides these until launch. Delete a code (and its
+// DARK_LEGAL_FORMS entry) to publish it.
+const DARK_COUNTRIES = new Set(['DK']);
 const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)', BE: ' (BE)', LV: ' (LV)', DK: ' (DK)' };
 // Some legal-form labels carry no country suffix, so a dark country lists its
-// labels by name here.
+// labels by name here (backend/dkcvr/legal_form.py). Every label must exist in
+// the contract's Rechtsform enum: a renamed label would otherwise leak into the
+// picker, so the generator fails instead.
 const DARK_LEGAL_FORMS = {
-  PL: new Set([
-    'Spółka z ograniczoną odpowiedzialnością',
-    'Spółka akcyjna',
-    'Prosta spółka akcyjna',
-    'Spółka komandytowa',
-    'Spółka komandytowo-akcyjna',
-    'Spółka jawna',
-    'Spółka partnerska',
-    'Spółka europejska',
-    'Spółdzielnia',
-    'Przedsiębiorstwo państwowe',
-    'Oddział przedsiębiorcy zagranicznego',
-    'Oddział zagr. zakładu ubezpieczeń',
-    'Oddział zagr. zakładu reasekuracji',
-    'Towarzystwo ubezpieczeń wzajemnych',
-    'Towarzystwo reasekuracji wzajemnej',
-    'Instytut badawczy',
-    'Europejskie zgrupowanie (EZIG)',
-    'Fundacja',
-    'Stowarzyszenie',
-    'Związek stowarzyszeń',
-    'Związek zawodowy',
-    'Organizacja pracodawców',
-    'Izba gospodarcza',
-    'Cech lub izba rzemieślnicza',
-    'Samorząd gospodarczy',
-    'Samorząd zawodowy',
-    'Stowarzyszenie kultury fizycznej',
-    'Klub sportowy',
-    'Związek sportowy',
-    'Samodzielny publiczny ZOZ',
-    'Kółko rolnicze',
-    'Organizacja rolników',
-    'Inna forma (PL)',
-  ]),
   DK: new Set([
-    'Vēsturiska forma SPO',
-    'Vēsturiska forma ASF',
-    'Vēsturiska forma KOR',
-    'Vēsturiska forma SAA',
-    'Vēsturiska forma SPA',
-    'Vēsturiska forma PRO',
     'Interessentskab',
     'Kommanditselskab',
     'Medarbejderinvesteringsselskab',
@@ -115,7 +77,7 @@ const DARK_LEGAL_FORMS = {
     'Kommanditaktieselskab/Partnerselskab',
     'Anpartsselskab',
     'Iværksætterselskab',
-    'Fond',
+    'Fonde og andre selvejende institutioner',
     'Trust',
     'Erhvervsdrivende fond',
     'Forening',
@@ -139,7 +101,7 @@ const DARK_LEGAL_FORMS = {
     'Amtskommune',
     'Region',
     'Primærkommune',
-    'Folkekirkelig institution',
+    'Folkekirkelige institutioner',
     'Enhed under oprettelse',
     'Øvrige virksomhedsformer',
     'Særlig finansiel virksomhed',
@@ -150,6 +112,12 @@ const DARK_LEGAL_FORMS = {
   ]),
 };
 
+// Region keys (ISO 3166-2, ONS for the UK) carry no names in the contract.
+// contracts/region-names.json maps each key to the name the API stores
+// (backend/countries); every RegionCode needs one, or the picker would show
+// bare codes such as LV-002. Labels read "DE/Bayern"; the value stays DE-BY.
+const REGION_NAMES = JSON.parse(readFileSync(join(ROOT, 'contracts', 'region-names.json'), 'utf8'));
+
 // Where the spec's first sentence is not the whole story. A workflow that
 // filters on employee count and gets twelve results looks broken, so the
 // reason belongs in the tooltip rather than in a doc nobody opens mid-build.
@@ -159,7 +127,11 @@ const DARK_LEGAL_FORMS = {
 // scarce and the balance-sheet total is not.
 const DESCRIPTION_OVERRIDE = {
   legal_status: 'Company lifecycle status from the company register and published insolvency notices',
-  canton: 'Swiss address canton codes. Multiple selections are OR-merged with Federal State.',
+  canton: 'Swiss address canton codes. Multiple selections are OR-merged with Federal State and Region.',
+  region:
+    'Region of the company in any country (federal state, province, voivodeship, county). Several selections match any of them and are OR-merged with Federal State, Canton and City',
+  legal_form_category:
+    'Cross-country legal form group, e.g. Limited Company selects GmbH, UG, Ltd, s.r.o., sp. z o.o. and every other limited company. Several selections match any of them',
   rechtsform: 'Select multiple legal forms to match companies with any of them',
   revenue_min:
     'Minimum reported revenue in EUR. Most German companies file abridged accounts with no profit-and-loss statement, so revenue is the scarcest figure — use Total Assets Min to filter on size instead',
@@ -232,10 +204,37 @@ const OPTION_LABEL = {
   },
 };
 
+// The scanner requires every option label to equal titleCase(label), and
+// title-case only knows Latin-1 letters: a word starting with Ā, Č, Š or ř
+// gets its *second* letter capitalised ("Česká" -> "ČEská"). Those labels are
+// shown in English instead (backend label_en where it has one); the value sent
+// is unchanged. optionName() fails on any new label of this kind.
+const LATIN_EXT_LABEL = {
+  'Česká tisková kancelář': 'Czech News Agency (CZ)',
+  'Správa železnic, státní organizace': 'Railway Administration, State Organisation (CZ)',
+  'Ārvalsts komersanta filiāle': 'Branch of a Foreign Merchant (LV)',
+  'Ārvalsts komersanta pārstāvniecība': 'Representative Office of a Foreign Merchant (LV)',
+  'Ārvalsts organizācijas pārstāvniecība': 'Representative Office of a Foreign Organisation (LV)',
+  'Šķīrējtiesa': 'Arbitration Court (LV)',
+  'Zahájení insolvenčního řízení': 'Insolvency Proceedings Started (CZ)',
+  'Ārpustiesas tiesiskās aizsardzības process': 'Out-of-Court Legal Protection Proceedings (LV)',
+};
+
 const LOWERCASE_SLUG = /^[a-z0-9]+(?:[_-][a-z0-9]+)*$/;
 
 const spec = JSON.parse(readFileSync(SPEC, 'utf8'));
 const params = spec.paths['/v1/companies/search'].get.parameters;
+
+const legalForms = new Set(spec.components.schemas.Rechtsform.enum);
+for (const [country, labels] of Object.entries(DARK_LEGAL_FORMS)) {
+  const missing = [...labels].filter((label) => !legalForms.has(label));
+  if (missing.length) {
+    throw new Error(
+      `DARK_LEGAL_FORMS.${country} lists labels the contract does not have: ` +
+        `${missing.join(', ')}. Update the list from the backend.`,
+    );
+  }
+}
 
 /** Resolve a `$ref` chain to the schema it points at. */
 function deref(schema) {
@@ -283,9 +282,39 @@ function fieldName(name) {
 
 /** Enum value -> the label shown in the dropdown. */
 function optionName(value, paramName) {
-  const override = OPTION_LABEL[paramName]?.[value];
+  if (paramName === 'region') {
+    const name = REGION_NAMES[value];
+    if (!name) {
+      throw new Error(`contracts/region-names.json has no name for region ${value}`);
+    }
+    // "PL/Łódzkie": the country prefix groups the long list by country, and
+    // gluing it to the first word keeps it intact. title-case only knows
+    // Latin-1 letters, so on its own "Łódzkie" would become "ŁÓdzkie"; a
+    // token with an inner capital ("PL/Ł…") is left as written.
+    return titleCase(`${value.split('-')[0]}/${name}`);
+  }
+  const override = OPTION_LABEL[paramName]?.[value] ?? LATIN_EXT_LABEL[value];
   const label = override ?? (LOWERCASE_SLUG.test(value) ? value.replace(/[_-]/g, ' ') : value);
-  return titleCase(label);
+  const titled = titleCase(label);
+  if (!onlyInitialsRaised(label, titled)) {
+    throw new Error(
+      `title-case turns ${JSON.stringify(label)} (${paramName}) into ${JSON.stringify(titled)}; ` +
+        'add an English label to LATIN_EXT_LABEL',
+    );
+  }
+  return titled;
+}
+
+/** Whether `titled` differs from `label` only by capitalised word initials. */
+function onlyInitialsRaised(label, titled) {
+  const words = label.split(/(\s+|-)/);
+  const titledWords = titled.split(/(\s+|-)/);
+  return words.every((word, i) => {
+    if (titledWords[i] === word) return true;
+    const first = word.search(/\p{L}/u);
+    return first >= 0 &&
+      titledWords[i] === word.slice(0, first) + word.charAt(first).toUpperCase() + word.slice(first + 1);
+  });
 }
 
 /**
@@ -362,7 +391,9 @@ function buildField(param, { routing = true, useOverrides = true, allowAll = fal
         if (param.name === 'country') return !DARK_COUNTRIES.has(value);
         const dark = [...DARK_COUNTRIES];
         if (param.name === 'rechtsform') return !dark.some((c) => value.endsWith(LEGAL_FORM_SUFFIX[c]) || DARK_LEGAL_FORMS[c]?.has(value));
-        if (param.name === 'register_type') return !dark.some((c) => value.startsWith(`${c}-`));
+        if (param.name === 'register_type' || param.name === 'region') {
+          return !dark.some((c) => value.startsWith(`${c}-`));
+        }
         return true;
       })
       .map((value) => ({ name: optionName(value, param.name), value }))
@@ -506,8 +537,12 @@ const FEED_FILTERS = new Set([
   'industry_slug',
   'category',
 ]);
+// newCompanyCountry (with All) is the top-level field of trigger version 1;
+// version 2 offers newCompanyCountryFilter inside Filters, where leaving the
+// filter out already means all countries.
 const feedCountries = [
   ['newCompanyCountry', '/v1/feeds/new-companies', true],
+  ['newCompanyCountryFilter', '/v1/feeds/new-companies', false],
   ['insolvencyCountry', '/v1/feeds/insolvencies', false],
 ].map(([name, path, allowAll]) => {
   const param = spec.paths[path].get.parameters.find((p) => p.name === 'country');

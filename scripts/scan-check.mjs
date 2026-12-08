@@ -5,7 +5,8 @@
  *   npm test
  *
  * `npm run lint` uses the rules bundled with @n8n/node-cli. The pinned
- * scanner moved from 0.32.0 to 1.5.0 because the old gate passed while the
+ * scanner moved from 0.32.0 to 1.5.0 (then 1.6.0, which added the
+ * non-required-fields-in-collection check) because the old gate passed while the
  * 1.5.0 submission scanner failed. The scanner sets ESLint's
  * `allowInlineConfig: false`, so inline eslint disable comments are ignored.
  * Fix violations in the source or generator.
@@ -27,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 // Pin the scanner so the gate is reproducible; bump deliberately.
-const SCANNER = '@n8n/scan-community-package@1.5.0';
+const SCANNER = '@n8n/scan-community-package@1.6.0';
 
 const work = mkdtempSync(join(tmpdir(), 'n8n-scan-'));
 try {
