@@ -2,7 +2,7 @@
 
 An [n8n](https://n8n.io) community node for [firmendata](https://firmendata.com) —
 company register data for Germany, Austria, Switzerland, the United Kingdom,
-Ireland, Spain, Poland, Czechia, Belgium and Latvia: profiles, annual financial
+Ireland, Spain, Poland, Czechia, Belgium, Latvia and Denmark: profiles, annual financial
 statements, shareholders, UBO chains and register history, plus polling triggers
 for new companies and insolvency notices.
 
@@ -38,7 +38,7 @@ Options. What moved:
 
 | Operation | What it returns |
 |---|---|
-| **Autocomplete** | One item per company-name suggestion, from **1 character**, optionally restricted by **Country** in Options (All, DE, AT, CH, GB, IE, ES, PL, CZ, BE or LV). Costs 0 credits unless live register fetching is requested. |
+| **Autocomplete** | One item per company-name suggestion, from **1 character**, optionally restricted by **Country** in Options (All, DE, AT, CH, GB, IE, ES, PL, CZ, BE, LV or DK). Costs 0 credits unless live register fetching is requested. |
 | **Search** | One item per company, with filters for country, region, canton, legal form, legal form category, legal status, register court, federal state, city, industry, VAT ID, financial figures, founding date and more. |
 | **Get** | A single company profile |
 | **Get Financials** | A single object with multi-year financial statements. In Options, **Line Items** defaults to on (also when not added); turn it off for headline figures and top-level positions only. **Scope** selects entity and/or group statements in `history.by_scope` (empty = both). **Year** selects one fiscal year (0 = all); do not combine it with **Years**, which shortens the history. |
@@ -77,7 +77,7 @@ A few legal-form and insolvency labels that n8n's title-casing would garble
 the official one.
 Sorting by **Name** defaults to ascending unless **Sort Direction** is set.
 Company profiles, search hits and autocomplete hits include `country_code`
-(`DE`, `AT`, `CH`, `GB`, `IE`, `ES`, `PL`, `CZ`, `BE` or `LV`); search hits also include
+(`DE`, `AT`, `CH`, `GB`, `IE`, `ES`, `PL`, `CZ`, `BE`, `LV` or `DK`); search hits also include
 `registered_seat`.
 
 **Company Size** accepts multiple selections: Micro (`kleinst`, § 267a HGB),
@@ -149,8 +149,8 @@ Add **FirmenData Trigger**, select your **FirmenData API** credential, choose an
 
 | Event | Feed | Filters |
 |---|---|---|
-| **New Company** | `/v1/feeds/new-companies` | Country (DE, AT, CH, GB, IE, ES, PL, CZ, BE or LV; leave it out for all), Federal State, Canton, Register Court, Legal Form, Industry |
-| **Insolvency Notice** | `/v1/feeds/insolvencies` | Country (DE by default, AT, CH, GB, IE, ES, PL, CZ, BE or LV), Federal State, Canton, Register Court, Legal Form, Industry, Category |
+| **New Company** | `/v1/feeds/new-companies` | Country (DE, AT, CH, GB, IE, ES, PL, CZ, BE, LV or DK; leave it out for all), Federal State, Canton, Register Court, Legal Form, Industry |
+| **Insolvency Notice** | `/v1/feeds/insolvencies` | Country (DE by default, AT, CH, GB, IE, ES, PL, CZ, BE, LV or DK; Danish insolvency notices are not loaded yet, so DK returns none), Federal State, Canton, Register Court, Legal Form, Industry, Category |
 
 The first scheduled poll starts from now. Changing the event or filters starts
 a new stream from now. Events appear after a short release delay.

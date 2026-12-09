@@ -89,6 +89,7 @@ const autocompleteCountry: INodeProperties = {
     { name: 'CH', value: 'CH' },
     { name: 'CZ', value: 'CZ' },
     { name: 'DE', value: 'DE' },
+    { name: 'DK', value: 'DK' },
     { name: 'ES', value: 'ES' },
     { name: 'GB', value: 'GB' },
     { name: 'IE', value: 'IE' },

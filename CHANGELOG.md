@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.0 (unreleased)
+
+- Denmark (DK) is public: selectable in Autocomplete **Country**, the Search
+  **Country**, **Register Type** (`DK-CVR`), **Legal Form** and **Region**
+  filters, and the Trigger **Country** (New Company, Insolvency Notice; Danish
+  insolvency notices are not loaded yet, so that feed returns none for DK).
+  Replaces the 2.4.0 note that Denmark stays hidden.
+- The bundled contract is refreshed from the API. The API's contract now
+  leaves out countries that are not public itself, so the generator holds no
+  country back any more.
+
 ## 2.4.0 (2026-12-08)
 
 Changes asked for in the n8n verification review, as **node version 2**, plus
