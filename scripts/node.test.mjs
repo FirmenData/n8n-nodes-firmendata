@@ -58,54 +58,11 @@ const filtersV2 = field('filters', { operation: 'search' }).options;
 const contract = JSON.parse(readFileSync(join(root, 'contracts', 'openapi.v1.json'), 'utf8'));
 
 // Keep the launch policy in sync with scripts/generate-filters.mjs.
-const DARK_COUNTRIES = new Set(['DK']);
+const DARK_COUNTRIES = new Set([]);
 const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)', BE: ' (BE)', LV: ' (LV)', DK: ' (DK)' };
 // Some legal-form labels carry no country suffix, so a dark country lists its
 // labels by name here.
-const DARK_LEGAL_FORMS = {
-  DK: new Set([
-    'Interessentskab',
-    'Kommanditselskab',
-    'Medarbejderinvesteringsselskab',
-    'Partrederi',
-    'Aktieselskab',
-    'Kommanditaktieselskab/Partnerselskab',
-    'Anpartsselskab',
-    'Iværksætterselskab',
-    'Fonde og andre selvejende institutioner',
-    'Trust',
-    'Erhvervsdrivende fond',
-    'Forening',
-    'Frivillig forening',
-    'Andelsselskab (-forening)',
-    'Andelsselskab med begrænset ansvar',
-    'Forening/selskab med begrænset ansvar',
-    'Selskab med begrænset ansvar',
-    'Forening med begrænset ansvar',
-    'Europæisk økonomisk firmagruppe',
-    'Filial af udenlandsk aktieselskab',
-    'Filial af udenlandsk anpartsselskab',
-    'Filial af udl. virksomhed m.b.a.',
-    'SCE-selskab',
-    'Filial af udenlandsk SCE-selskab',
-    'Filial af anden udenlandsk virksomhed',
-    'Anden udenlandsk virksomhed',
-    'Fast forretningssted af EØFG',
-    'Statslig administrativ enhed',
-    'Selvstændig offentlig virksomhed',
-    'Amtskommune',
-    'Region',
-    'Primærkommune',
-    'Folkekirkelige institutioner',
-    'Enhed under oprettelse',
-    'Øvrige virksomhedsformer',
-    'Særlig finansiel virksomhed',
-    'SE-selskab',
-    'Filial af SE-selskab',
-    'Grønlandsk afdeling af udl. virksomhed',
-    'Anden form (DK)',
-  ]),
-};
+const DARK_LEGAL_FORMS = {};
 // Mirrors the generator: a dark country code is removed from country pickers
 // only. Other vocabularies may share the spelling (canton BE is Bern, not
 // Belgium), so legal forms, register types and regions are matched by their
@@ -793,7 +750,7 @@ test('Region and Legal Form Category filters send comma-joined values; regions r
   assert.equal(label('PL-10'), 'PL/Łódzkie');
   assert.equal(label('LV-011'), 'LV/Ādažu Novads');
   assert.equal(label('GB-E12000007'), 'GB/London');
-  assert.ok(!region.options.some((o) => o.value.startsWith('DK-')));
+  assert.equal(label('DK-84'), 'DK/Region Hovedstaden');
   const http = mock.fn(async () => ({ data: [] }));
   await request({ operation: 'search', filters: { region: ['PL-14', 'BE-VAN'], legalFormCategory: ['limited_company'] } }, http);
   assert.deepEqual(http.mock.calls[0].arguments[0].qs,

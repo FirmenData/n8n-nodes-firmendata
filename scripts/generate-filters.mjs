@@ -59,58 +59,16 @@ const SKIP = new Map([
   ['avg_birth_year_max', 'average board birth year — obscure outside research use'],
 ]);
 
-// Not launched yet; the API hides these until launch. Delete a code (and its
-// DARK_LEGAL_FORMS entry) to publish it.
-const DARK_COUNTRIES = new Set(['DK']);
+// Countries held back from the pickers. The contract already leaves out the
+// countries the API has not launched, so this is empty; add a code (and its
+// DARK_LEGAL_FORMS entry) only to keep a launched country out of the node.
+const DARK_COUNTRIES = new Set([]);
 const LEGAL_FORM_SUFFIX = { GB: ' (UK)', IE: ' (IE)', ES: ' (ES)', PL: ' (PL)', CZ: ' (CZ)', BE: ' (BE)', LV: ' (LV)', DK: ' (DK)' };
 // Some legal-form labels carry no country suffix, so a dark country lists its
 // labels by name here (backend/dkcvr/legal_form.py). Every label must exist in
 // the contract's Rechtsform enum: a renamed label would otherwise leak into the
 // picker, so the generator fails instead.
-const DARK_LEGAL_FORMS = {
-  DK: new Set([
-    'Interessentskab',
-    'Kommanditselskab',
-    'Medarbejderinvesteringsselskab',
-    'Partrederi',
-    'Aktieselskab',
-    'Kommanditaktieselskab/Partnerselskab',
-    'Anpartsselskab',
-    'Iværksætterselskab',
-    'Fonde og andre selvejende institutioner',
-    'Trust',
-    'Erhvervsdrivende fond',
-    'Forening',
-    'Frivillig forening',
-    'Andelsselskab (-forening)',
-    'Andelsselskab med begrænset ansvar',
-    'Forening/selskab med begrænset ansvar',
-    'Selskab med begrænset ansvar',
-    'Forening med begrænset ansvar',
-    'Europæisk økonomisk firmagruppe',
-    'Filial af udenlandsk aktieselskab',
-    'Filial af udenlandsk anpartsselskab',
-    'Filial af udl. virksomhed m.b.a.',
-    'SCE-selskab',
-    'Filial af udenlandsk SCE-selskab',
-    'Filial af anden udenlandsk virksomhed',
-    'Anden udenlandsk virksomhed',
-    'Fast forretningssted af EØFG',
-    'Statslig administrativ enhed',
-    'Selvstændig offentlig virksomhed',
-    'Amtskommune',
-    'Region',
-    'Primærkommune',
-    'Folkekirkelige institutioner',
-    'Enhed under oprettelse',
-    'Øvrige virksomhedsformer',
-    'Særlig finansiel virksomhed',
-    'SE-selskab',
-    'Filial af SE-selskab',
-    'Grønlandsk afdeling af udl. virksomhed',
-    'Anden form (DK)',
-  ]),
-};
+const DARK_LEGAL_FORMS = {};
 
 // Region keys (ISO 3166-2, ONS for the UK) carry no names in the contract.
 // contracts/region-names.json maps each key to the name the API stores
