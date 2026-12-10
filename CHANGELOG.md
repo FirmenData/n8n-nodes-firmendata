@@ -1,5 +1,66 @@
 # Changelog
 
+## 2.7.0 (unreleased)
+
+Fixes from the FirmenData API review (December 2026). Additive: saved
+workflows of both node versions keep working unchanged.
+
+### New operations (both node versions)
+
+- **Company → Download Annual Accounts**: a download URL and metadata for one
+  filed annual-accounts file of a German or Austrian company
+  (`GET /v1/companies/{eu_id}/financials/documents/{file_id}/download`).
+  **Annual Accounts File ID** comes from Get Financials
+  (`financial_publications[].attachment.file_id` where
+  `attachment.downloadable` is true). 10 credits; the same file again is free;
+  the URL stays valid for 1 day. **Download File** in Options returns the file
+  as binary property `data`, named and typed from the response's `file_name`
+  and `content_type`.
+- **Account → Get Credit Balance** (`GET /v1/account/credits`): credits left,
+  split into free monthly and purchased, and the last 7 days' spend. Free.
+
+### Rate limits and polling
+
+- **Search** and **List → Get** wait and retry a page answered with HTTP 429
+  (the wait the API asks for, else 1, 2, 4, 8, 16 s; at most five retries,
+  each wait at most a minute), so a long **Return All** no longer fails
+  halfway with nothing returned. The Return All hint names the limit of 100
+  requests per minute.
+- **FirmenData Trigger**: when a later page of a poll fails (for example with
+  HTTP 429), the poll emits the events fetched before it and saves the
+  position after the last good page; nothing is lost or emitted twice, and
+  paid pages are not fetched again. A failed first page still emits nothing
+  and changes nothing.
+- The trigger's **Event** description says what polling costs: every poll
+  that finds events costs at least 1 credit (hourly about 24 a day, every
+  minute up to 1,440).
+
+### Descriptions
+
+- Every Company operation states its credit cost in its description (live
+  price in parentheses); List Documents and Download Document say they cover
+  Germany only.
+- The credential help says every account gets 800 free credits every month
+  (was: the free plan includes 100 credits).
+- Download Document's **Download File**: the signed URL stays valid for 1 day
+  (was: 15 minutes).
+- **Company Name** (Search filter) describes the API's word matching, which
+  ignores legal forms. **Company Name Match** keeps its default (Prefix) so
+  saved workflows are unchanged, and says that leaving the filter out uses the
+  API default, Words.
+- **Search Query** says it needs at least 3 characters; the **Company ID**
+  placeholder is a real ID (`DEF1103R.HRB279792B`).
+
+### README
+
+- Starts with a three-step quick start (credential, Autocomplete, Get), then
+  **Costs at a glance** and **Limits**, including **Many items and rate
+  limits**: 5 requests per second and 100 per minute per account, and the
+  batching settings (5 items per batch, about 3,100 ms apart). Node versions
+  and development moved to the end.
+- The typical-flow example states its cost (Limit 10: 201 credits) instead of
+  silently costing 1,000 credits.
+
 ## 2.6.0 (2026-12-10)
 
 - Norway (NO) is public: selectable in Autocomplete **Country**, the Search

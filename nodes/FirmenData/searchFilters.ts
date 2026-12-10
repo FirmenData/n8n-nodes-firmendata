@@ -62,7 +62,7 @@ export const searchFilters: INodeProperties[] = [
     name: 'companyName',
     type: 'string',
     default: '',
-    description: 'Company name prefix. The legal-form suffix counts, so "Bosch GmbH" narrows against "Bosch".',
+    description: 'Matched by words, at least 3 characters: a name matches when it starts with the query or contains every query word. Legal forms are ignored, so Siemens AG finds Siemens Aktiengesellschaft.',
     routing: { request: { qs: { company_name: '={{$value || undefined}}' } } },
   },
   {
@@ -74,7 +74,7 @@ export const searchFilters: INodeProperties[] = [
       { name: 'Prefix', value: 'prefix' },
       { name: 'Words', value: 'words' },
     ],
-    description: 'How company_name is matched; only valid together with company_name (not with q)',
+    description: 'Words (the API default when this filter is not added): the name starts with the query or contains every query word. Prefix: the name starts with the query. Only with Company Name, not Search Query',
     routing: { request: { qs: { company_name_match: '={{$value || undefined}}' } } },
   },
   {

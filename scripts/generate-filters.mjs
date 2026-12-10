@@ -109,7 +109,15 @@ const DESCRIPTION_OVERRIDE = {
   fetch_realtime:
     'Search the German registers live; requires Search Query or Company Name and costs 5 credits instead of 1',
   cursor: 'Pagination cursor — pass pagination.next_cursor from a previous response to fetch the next page',
-  company_name: 'Company name prefix. The legal-form suffix counts, so "Bosch GmbH" narrows against "Bosch"',
+  // The API matches words and ignores legal forms; the old "prefix" text
+  // contradicted it (2.7.0, API review N8N-10).
+  company_name:
+    'Matched by words, at least 3 characters: a name matches when it starts with the query or contains every query word. Legal forms are ignored, so Siemens AG finds Siemens Aktiengesellschaft.',
+  // The field's default stays Prefix: n8n stores an added option's value, and
+  // changing the default would change saved workflows. Not adding the filter
+  // leaves the API default, Words.
+  company_name_match:
+    'Words (the API default when this filter is not added): the name starts with the query or contains every query word. Prefix: the name starts with the query. Only with Company Name, not Search Query.',
   person_name: 'Name of a board member, shareholder or partner, current or historical',
   register_number:
     'Registernummer digits only, e.g. 123456 for HRB 123456. Numbers repeat across courts — add Register Court or Register Type to identify one company',
