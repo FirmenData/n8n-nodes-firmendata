@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.5.0 (unreleased)
+## 2.5.0 (2026-12-10)
 
 - Denmark (DK) is public: selectable in Autocomplete **Country**, the Search
   **Country**, **Register Type** (`DK-CVR`), **Legal Form** and **Region**
