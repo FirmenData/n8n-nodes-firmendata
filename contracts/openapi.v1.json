@@ -343,7 +343,8 @@
               "CZ",
               "BE",
               "LV",
-              "DK"
+              "DK",
+              "NO"
             ],
             "title": "Country Code",
             "type": "string"
@@ -2517,7 +2518,8 @@
               "CZ",
               "BE",
               "LV",
-              "DK"
+              "DK",
+              "NO"
             ],
             "title": "Country Code",
             "type": "string"
@@ -2806,6 +2808,17 @@
             "title": "Management",
             "type": "array"
           },
+          "no_register": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NoRegisterBlock"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The company's facts from the Norwegian Central Coordinating Register for Legal Entities: organisation number, legal form, registration and foundation dates, register memberships, bankruptcy and liquidation flags with their dates, capital, headcount and the newest filed accounts year. Present only for a Norwegian (NO) company. Source: Brønnøysundregistrene (NLOD)."
+          },
           "object": {
             "const": "company",
             "default": "company",
@@ -2986,7 +2999,8 @@
                 "enum": [
                   "vies",
                   "uid_register",
-                  "revenue_htb"
+                  "revenue_htb",
+                  "tax_register"
                 ],
                 "type": "string"
               },
@@ -2994,7 +3008,7 @@
                 "type": "null"
               }
             ],
-            "description": "How `ust_id_nr` was verified: `vies` = the EU VIES service confirmed the number under this company's name; `uid_register` = the Swiss UID register confirmed an active VAT entry; `revenue_htb` = the Irish Revenue Commissioners' Help to Buy contractor list names this company exactly. `null` when not verified.",
+            "description": "How `ust_id_nr` was verified: `vies` = the EU VIES service confirmed the number under this company's name; `uid_register` = the Swiss UID register confirmed an active VAT entry; `revenue_htb` = the Irish Revenue Commissioners' Help to Buy contractor list names this company exactly; `tax_register` = the country's own VAT register lists this company as an active VAT payer under the number (a domestic registration, not confirmed in VIES, so possibly not valid for intra-EU trade; Poland: the Ministry of Finance's VAT taxpayer list). `null` when not verified.",
             "title": "Vat Verification Source"
           },
           "vat_verified": {
@@ -3019,7 +3033,7 @@
                 "type": "null"
               }
             ],
-            "description": "When the verification was made: the VIES or UID register check, or the date of the Revenue list. `null` when not verified.",
+            "description": "When the verification was made: the VIES, UID register or tax register check, or the date of the Revenue list. `null` when not verified.",
             "title": "Vat Verified At"
           },
           "wirtschafts_id_nr": {
@@ -3275,7 +3289,8 @@
               "CZ",
               "BE",
               "LV",
-              "DK"
+              "DK",
+              "NO"
             ],
             "title": "Country Code",
             "type": "string"
@@ -3950,7 +3965,8 @@
           "CZ",
           "BE",
           "LV",
-          "DK"
+          "DK",
+          "NO"
         ],
         "title": "Country",
         "type": "string"
@@ -3959,7 +3975,7 @@
         "description": "Credits left on the account that owns the bearer token.",
         "properties": {
           "balance": {
-            "description": "Credits you can spend now: `free_monthly` + `purchased`. A call that costs more than this is rejected with `402`.",
+            "description": "Credits you can spend now: `free_monthly` + `purchased`. A call that costs more than this (less what your calls still running hold) is rejected with `402`, unless your plan covers it.",
             "examples": [
               1250
             ],
@@ -4014,7 +4030,7 @@
             "type": "integer"
           },
           "spent_last_7_days": {
-            "description": "Credits your API calls spent in the last 7 days, to forecast how long `balance` lasts.",
+            "description": "Credits your API calls took from `balance` in the last 7 days, to forecast how long it lasts. Calls your plan covers are not counted.",
             "examples": [
               340
             ],
@@ -5161,7 +5177,8 @@
               "CZ",
               "BE",
               "LV",
-              "DK"
+              "DK",
+              "NO"
             ],
             "title": "Country",
             "type": "string"
@@ -7315,6 +7332,8 @@
           "Iesniegts maksātnespējas procesa pieteikums",
           "Izpildīts kreditoru prasījumu segšanas plāns",
           "Izpildīts tiesiskās aizsardzības pasākumu plāns",
+          "Konkurs opphevet",
+          "Konkurs åpnet",
           "Konkurseröffnung",
           "Konkursverfahren eröffnet",
           "Maksātnespējas process",
@@ -7337,15 +7356,20 @@
           "Provisorische Nachlassstundung",
           "Pāreja uz tiesiskās aizsardzības procesu",
           "Receivership",
+          "Rekonstruksjon",
+          "Rekonstruksjon avsluttet",
           "Sanierungsverfahren eröffnet",
           "Schluss des Konkursverfahrens",
           "Schuldenruf",
           "Sicherungsmaßnahmen",
+          "Slettet etter konkurs",
           "Tiesiskās aizsardzības pasākumu plāns neatbilst likumam",
           "Tiesiskās aizsardzības pasākumu plāns netiek pildīts",
           "Tiesiskās aizsardzības pasākumu plāns noraidīts",
           "Tiesiskās aizsardzības process",
           "Tiesvedības izbeigšana",
+          "Utenlandsk insolvensbehandling",
+          "Utenlandsk insolvensbehandling avsluttet",
           "Widerruf des Konkurses",
           "Winding-up order",
           "Zahájení insolvenčního řízení",
@@ -7863,8 +7887,7 @@
                 "kbo",
                 "urlv",
                 "dkcvr",
-                "brreg",
-                "arireg"
+                "brreg"
               ],
               "type": "string"
             },
@@ -8600,6 +8623,282 @@
           "name"
         ],
         "title": "NameEntry",
+        "type": "object"
+      },
+      "NoRegisterBlock": {
+        "description": "The company's facts from the Norwegian Central Coordinating Register for Legal Entities.\n\nPresent for Norwegian (NO) companies. Natural persons are not included.\nSource: Brønnøysundregistrene (NLOD). Not an official extract.",
+        "properties": {
+          "bankrupt": {
+            "default": false,
+            "description": "The register records bankruptcy proceedings.",
+            "title": "Bankrupt",
+            "type": "boolean"
+          },
+          "bankrupt_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the bankruptcy; `null` unless `bankrupt`.",
+            "title": "Bankrupt Since"
+          },
+          "capital": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The registered share capital, in the currency filed."
+          },
+          "data_as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the register data these facts were read from.",
+            "title": "Data As Of"
+          },
+          "deleted_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date the unit was deleted; `null` while registered.",
+            "title": "Deleted On"
+          },
+          "employees": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The register's headcount. The register publishes it from five employees up only.",
+            "examples": [
+              42
+            ],
+            "title": "Employees"
+          },
+          "employees_registered": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the unit registered employees: `true` with `employees` `null` means fewer than five.",
+            "title": "Employees Registered"
+          },
+          "founded_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date the company was founded, as the register states it.",
+            "title": "Founded On"
+          },
+          "in_compulsory_dissolution": {
+            "default": false,
+            "description": "The company is under compulsory liquidation or dissolution ordered by a court.",
+            "title": "In Compulsory Dissolution",
+            "type": "boolean"
+          },
+          "in_compulsory_dissolution_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the compulsory dissolution; `null` unless `in_compulsory_dissolution`.",
+            "title": "In Compulsory Dissolution Since"
+          },
+          "in_liquidation": {
+            "default": false,
+            "description": "The company is being wound up (voluntary liquidation).",
+            "title": "In Liquidation",
+            "type": "boolean"
+          },
+          "in_liquidation_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date of the liquidation; `null` unless `in_liquidation`.",
+            "title": "In Liquidation Since"
+          },
+          "last_accounts_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The newest year whose annual accounts the register lists as filed.",
+            "examples": [
+              2025
+            ],
+            "title": "Last Accounts Year"
+          },
+          "legal_form": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The legal form as the register names it (Norwegian).",
+            "examples": [
+              "Allmennaksjeselskap"
+            ],
+            "title": "Legal Form"
+          },
+          "legal_form_code": {
+            "description": "The register's code of the legal form.",
+            "examples": [
+              "ASA"
+            ],
+            "title": "Legal Form Code",
+            "type": "string"
+          },
+          "legal_form_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The legal form in English.",
+            "examples": [
+              "Public limited company"
+            ],
+            "title": "Legal Form En"
+          },
+          "memberships": {
+            "description": "The registers the unit is currently entered in, with their dates.",
+            "items": {
+              "$ref": "#/components/schemas/NoRegisterMembership"
+            },
+            "title": "Memberships",
+            "type": "array"
+          },
+          "object": {
+            "const": "no_register",
+            "default": "no_register",
+            "description": "Discriminator. Always `no_register`.",
+            "title": "Object",
+            "type": "string"
+          },
+          "orgnr": {
+            "description": "The organisation number (nine digits).",
+            "examples": [
+              "923609016"
+            ],
+            "title": "Orgnr",
+            "type": "string"
+          },
+          "registered_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date the unit was entered in the register.",
+            "title": "Registered On"
+          }
+        },
+        "required": [
+          "orgnr",
+          "legal_form_code"
+        ],
+        "title": "NoRegisterBlock",
+        "type": "object"
+      },
+      "NoRegisterMembership": {
+        "description": "One register a Norwegian unit is entered in besides the Central Coordinating Register.",
+        "properties": {
+          "name": {
+            "description": "The register: `foretaksregisteret` (Register of Business Enterprises), `mva` (VAT register), `frivillighetsregisteret` (Register of Non-Profit Organisations), `stiftelsesregisteret` (Register of Foundations) or `partiregisteret` (Register of Political Parties).",
+            "enum": [
+              "foretaksregisteret",
+              "mva",
+              "frivillighetsregisteret",
+              "stiftelsesregisteret",
+              "partiregisteret"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "object": {
+            "const": "no_register_membership",
+            "default": "no_register_membership",
+            "description": "Discriminator. Always `no_register_membership`.",
+            "title": "Object",
+            "type": "string"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Date the unit was entered in it; `null` when not stated.",
+            "title": "Since"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NoRegisterMembership",
         "type": "object"
       },
       "NotificationCadence": {
@@ -10574,7 +10873,40 @@
           "SE-selskab",
           "Filial af SE-selskab",
           "Grønlandsk afdeling af udl. virksomhed",
-          "Anden form (DK)"
+          "Anden form (DK)",
+          "Aksjeselskap",
+          "Allmennaksjeselskap",
+          "Europeisk selskap",
+          "Ansvarlig selskap med solidarisk ansvar",
+          "Ansvarlig selskap med delt ansvar",
+          "Kommandittselskap",
+          "Samvirkeforetak",
+          "Selskap med begrenset ansvar",
+          "Boligbyggelag",
+          "Borettslag",
+          "Gjensidig forsikringsselskap",
+          "Sparebank",
+          "Pensjonskasse",
+          "Verdipapirfond",
+          "Stiftelse",
+          "Forening/lag/innretning",
+          "Organisasjonsledd",
+          "Den norske kirke",
+          "Eierseksjonssameie",
+          "Tingsrettslig sameie",
+          "Annen juridisk person",
+          "Annet foretak ifølge særskilt lov",
+          "Europeisk økonomisk foretaksgruppe",
+          "Norskregistrert utenlandsk foretak",
+          "Utenlandsk enhet",
+          "Staten",
+          "Fylkeskommune",
+          "Kommune",
+          "Statsforetak",
+          "Kommunalt foretak",
+          "Fylkeskommunalt foretak",
+          "Interkommunalt selskap",
+          "Administrativ enhet - offentlig sektor"
         ],
         "title": "Rechtsform",
         "type": "string"
@@ -10809,7 +11141,24 @@
           "DK-82",
           "DK-83",
           "DK-84",
-          "DK-85"
+          "DK-85",
+          "NO-03",
+          "NO-11",
+          "NO-15",
+          "NO-18",
+          "NO-21",
+          "NO-22",
+          "NO-31",
+          "NO-32",
+          "NO-33",
+          "NO-34",
+          "NO-39",
+          "NO-40",
+          "NO-42",
+          "NO-46",
+          "NO-50",
+          "NO-55",
+          "NO-56"
         ],
         "title": "RegionCode",
         "type": "string"
@@ -11027,7 +11376,8 @@
           "CZ-VR",
           "BE-KBO",
           "LV-UR",
-          "DK-CVR"
+          "DK-CVR",
+          "NO-ENH"
         ],
         "title": "RegisterType",
         "type": "string"
@@ -11225,7 +11575,8 @@
               "CZ",
               "BE",
               "LV",
-              "DK"
+              "DK",
+              "NO"
             ],
             "title": "Country Code",
             "type": "string"
@@ -11309,18 +11660,25 @@
             "type": "string"
           },
           "legal_status": {
-            "default": "active",
-            "description": "Company lifecycle status according to register entries and insolvency notices. `inactive` means the register shows the company as closed or dormant without a deletion. The company can be reopened. Same vocabulary as `CompanyDetail.legal_status` and the `legal_status` search filter.",
-            "enum": [
-              "active",
-              "in_liquidation",
-              "insolvent",
-              "dissolved",
-              "inactive",
-              "deleted"
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "in_liquidation",
+                  "insolvent",
+                  "dissolved",
+                  "inactive",
+                  "deleted"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ],
-            "title": "Legal Status",
-            "type": "string"
+            "default": "active",
+            "description": "Company lifecycle status according to register entries and insolvency notices. `inactive` means the register shows the company as closed or dormant without a deletion. The company can be reopened. Same vocabulary as `CompanyDetail.legal_status` and the `legal_status` search filter. `null` only on a company appended by `fetch_realtime` whose status is not known yet.",
+            "title": "Legal Status"
           },
           "object": {
             "const": "search_hit",
@@ -14033,7 +14391,7 @@
       "email": "info@firmendata.com",
       "name": "firmendata Support"
     },
-    "description": "Programmatic access to European company-register data: register profile, filed financial\nstatements, company events and cap tables. Coverage differs by country; the sources below say what\neach register provides.\n\n## Data sources and licences\n\nUK company data: Source: Companies House. Contains public sector information licensed under the Open Government Licence v3.0.\n\nUK coordinates: Contains OS data © Crown copyright and database right; Contains Royal Mail data © Royal Mail copyright and database right; Source: Office for National Statistics licensed under the Open Government Licence v3.0\n\nUK payment practices: Source: GOV.UK / Department for Business and Trade. Contains public sector information licensed under the Open Government Licence v3.0.\n\nIrish company data (register profile and filing dates; the register publishes no directors,\nowners, accounts figures or documents as open data): Contains Irish Public Sector Data licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Source: Companies Registration Office (CRO). Data modified by FirmenData (addresses, industry codes and legal forms normalised, display names cased). Licence: https://creativecommons.org/licenses/by/4.0/\n\nSpanish company data (register profile and register acts from the official gazette BORME,\nfrom 2009 on; no accounts figures or shareholders): Basado en datos de la Agencia Estatal Boletín Oficial del Estado (www.boe.es), BORME. Datos procesados por FirmenData. Each Spanish company's\n`attribution` adds the date of its last update.\n\nPolish company data (register profile, activity codes and filed-document dates from the\nNational Court Register; no natural persons, accounts figures or document copies):\nSource: Ministry of Justice, Krajowy Rejestr Sądowy (KRS). Data processed by FirmenData. Not an official extract. Each Polish company's `attribution` adds the day the data was retrieved.\n\nCzech company data (register profile, objects of business, activity codes and size class from\nthe public register and the Czech Statistical Office; no natural persons, accounts figures or\ndocument copies): Zdroj: Ministerstvo spravedlnosti ČR, veřejný rejstřík (dataor.justice.cz). Data processed by FirmenData. Not an official extract. Klasifikace CZ-NACE a velikost: ČSÚ (RES), adresní body: ČÚZK (RÚIAN), CC BY 4.0. Each Czech company's `attribution` adds the state of the\nregister data.\n\nLatvian company data (register profile, capital, former names and annual-report figures from the\nRegister of Enterprises; activity codes and headcounts from the State Revenue Service; address\npoints from the State Land Service; no natural persons or document copies): Avots: Latvijas Republikas Uzņēmumu reģistrs, atvērtie dati (CC0 1.0). Nodokļu dati: Valsts ieņēmumu dienests (CC0 1.0). Adrešu dati: © Valsts zemes dienests, Valsts adrešu reģistrs, CC BY 4.0. Data processed by FirmenData. Not an official extract.\nEach Latvian company's `attribution` adds the state of the register data.\n\nBelgian company data (register profile, legal form, juridical situation, establishments and\nactivity codes from the Crossroads Bank for Enterprises; no natural persons, financial figures or\ndocument copies): Source: Crossroads Bank for Enterprises (KBO/BCE), FPS Economy, open data, updated daily. Postcode regions: BeST Address (FOD BOSA, CC BY 4.0; Digitaal Vlaanderen; SPW – ICAR; Paradigm). Data processed by FirmenData. Not an official extract; no guarantee by the FPS Economy. Each Belgian company's\n`attribution` names the date of the register data instead of \"updated daily\". Personal data from\nthe Belgian register may not be used for direct marketing.\n\nDanish company data (register profile, legal form, status, industry, secondary names and the\nreklamebeskyttet flag from the Central Business Register; annual-report figures from the Danish\nBusiness Authority; corporate tax lists from the Danish Tax Agency; no natural persons or document\ncopies): Kilde: Det Centrale Virksomhedsregister (CVR), Erhvervsstyrelsen; årsrapporter: Erhvervsstyrelsen; skattelister: Skattestyrelsen. Data processed by FirmenData. Not an official extract. CVR data under CC BY 4.0. Each Danish company's `attribution` adds the state of the register data\n(\"stand\"). Contact data of a company marked reklamebeskyttet may not be used for direct marketing\n(CVR-loven § 19) and is passed on only with `reklamebeskyttet_notice`.\n\nPublic procurement notices: Tenders Electronic Daily (TED).\n\n## Documentation and machine-readable entry points\n\nEverything below is public and needs no API key:\n\n- `GET https://api.firmendata.com/v1/openapi.json`: this OpenAPI 3 document as plain JSON, for SDK generators and tooling.\n- `GET https://api.firmendata.com/v1/`: a small JSON index linking the spec, the interactive references and the account endpoints.\n- Interactive references: [Scalar](https://api.firmendata.com/v1/scalar), [Swagger UI](https://api.firmendata.com/v1/docs), [ReDoc](https://api.firmendata.com/v1/redoc).\n- Guides and SDKs: [firmendata.com/en/developer/apis](https://firmendata.com/en/developer/apis).\n\n## Authentication\n\nBearer token in the `Authorization` header. Create and manage your\ntokens in [API Key Settings](https://firmendata.com/de/developer/api-keys).\n\n## Identifying your integration\n\nOptionally send `X-FirmenData-Client: <name>/<version>` (lower-case name of letters, digits, `.`, `_`, `-`, up to 32 characters; version up to 32 characters, e.g. `X-FirmenData-Client: acme-crm/2.1.0`) so we can tell integrations apart when you contact support. Our SDKs and the n8n node send it automatically. The header is informational only: it never changes pricing, rate limits or responses, and an invalid value is ignored.\n\n## Data freshness\n\nEvery company endpoint exposes a `freshness` object so you can see, at\na glance, how stale the response is and which fetch mode produced it:\n\n```jsonc\n\"freshness\": {\n  \"object\": \"freshness\",\n  \"last_checked_at\": \"2026-04-30T12:14:08Z\",\n  \"realtime_fetching_status\": \"realtime_fetching_disabled\"\n}\n```\n\n`last_checked_at` is the UTC timestamp of the last successful refresh\nof the underlying data slice from the register. Compare it\nagainst your own staleness tolerance to decide which of the three\nfetch modes below fits the call. `null` means the slice has never been\nsuccessfully fetched for this company.\n\nThere are three ways to consume the data, each with a different\nfreshness guarantee:\n\n1. **Cached read (default).** Returns the most recent data we already\n   have on file for the company. Cheapest and fastest. The data may\n   be stale — the `freshness.last_checked_at` field tells you exactly\n   how stale.\n\n2. **Realtime fetch (`fetch_realtime=true`).** Refreshes the\n   underlying slice inline before responding, from the German\n   registries or, for UK (GB) companies, from Companies House. Costs more\n   credits and adds upstream latency (typically several seconds, sometimes\n   longer). For company endpoints, this affects German (DE) and UK (GB)\n   companies only; companies of every other country ignore the flag and\n   incur no realtime surcharge. `/v1/companies/{eu_id}/financials` costs 20\n   credits for a live refresh of German filings or Companies House accounts.\n   If the requested German register file or filings were already checked today (UTC),\n   the endpoint uses that check at the realtime price without a new register request.\n   On upstream\n   failure, the response falls back to the most recent cached data\n   for the company; `freshness.realtime_fetching_status` reports the\n   outcome (`success`, `platform_unavailable`,\n   `documents_temporarily_unavailable`, `file_unavailable`,\n   `company_unavailable`, or `realtime_fetching_disabled`). When we\n   have no record of the company at all, the endpoint returns 404\n   the same as without `fetch_realtime`.\n   If a live German register-file or financials fetch exceeds its time limit of about 75 seconds,\n   the endpoint returns stored data with `platform_unavailable` while the fetch\n   continues in the background, so a retry a minute later usually returns `success`.\n   When the register court has been failing repeatedly, the live fetch is skipped\n   for a few minutes and `platform_unavailable` is returned at once.\n\n   Realtime is opt-in per call and available to every API key (no plan\n   upgrade needed); only the call price differs. Without\n   `fetch_realtime=true`, every response is a cached read and reports\n   `realtime_fetching_status: realtime_fetching_disabled`. That is the\n   normal value, not an error and not a restriction of your key. The values:\n\n   | `realtime_fetching_status` | Meaning |\n   |---|---|\n   | `realtime_fetching_disabled` | No live fetch ran: `fetch_realtime` was not set (the default), or it does not apply to this company's country or this endpoint. Cached data. |\n   | `success` | The live fetch ran and its data is in this response. |\n   | `platform_unavailable` | The register could not be reached or the live fetch failed; cached data. |\n   | `documents_temporarily_unavailable` | The register answered but its documents could not be fetched right now; cached data. |\n   | `file_unavailable` | The register offers no file of the needed kind for this company; cached data. |\n   | `company_unavailable` | The register did not return this company; cached data. |\n\n   On `/companies/autocomplete` and `/companies/search` the flag means\n   *discovery* rather than refresh: the keyword is searched against the\n   German registers (German companies only; with `country` set to another\n   country the flag has no effect), so companies we do not have yet can appear in the\n   same response with their identity and registered seat. Their full\n   profile may become available shortly after at no extra cost.\n\n3. **Subscriptions** (`details` and `history` for companies of every\n   country; each subscription type lists the countries it covers). The only mode that *guarantees* you eventually\n   see fresh data: failed data checks are retried on the\n   configured cadence. Updates arrive by webhook or through the events API\n   when something changes. Manage subscriptions via `/subscriptions`.\n\n## Pagination\n\nList endpoints (`/companies/search`, `/lists/{list_id}`, `/subscriptions`,\n`/subscriptions/{id}/events`) use opaque cursor pagination and return the\nsame `pagination` object. Pass the `pagination.next_cursor` value from a\nresponse back unchanged as the `cursor` query parameter to fetch the next\npage. Cursors are signed: one that was edited, or issued by a different\nendpoint, is rejected with `422`. A search cursor also remembers the\nfilters of the request that issued it, so the next page needs only\n`cursor`; repeating the same filters is fine, changing them is a `422`.\nSearch and list cursors are not\nguaranteed to survive a deploy. Feed cursors under `/v1/feeds` persist\nacross deploys and restarts: keep `next_cursor` even after an empty page.\nFeed positions expire after seven days; restart with `since` if expired.\n\n## Rate limits\n\nEvery bearer token is capped at:\n\n- **5 requests per second** (burst protection)\n- **100 requests per minute** (sustained)\n\nBoth windows are enforced via a sliding-window counter, so limits degrade\ngracefully across window boundaries. Every response — success or error —\nincludes headers so clients can self-pace:\n\n- `RateLimit-Limit` — numeric limit of the tighter window currently applying\n- `RateLimit-Remaining` — calls left in that window (never negative)\n- `RateLimit-Reset` — seconds until the window resets\n- `RateLimit-Warning` — present only when fewer than 10% of the window\n  remains; a hint to slow down before hitting 429\n\nWhen a limit is exceeded the server returns `429 Too Many Requests` with\na `Retry-After` header (seconds) and an RFC 7807 body. Rejected requests\ndo not consume the limit or any credits — they are free to retry once\nthe reset period elapses.\n\n## Errors\n\nAll non-2xx responses follow [RFC 7807 `application/problem+json`](https://datatracker.ietf.org/doc/html/rfc7807).\nThe body always carries `type`, `title`, `status`, `detail`, `instance` and\n`request_id` (the same value as the `X-Request-Id` response header); 422\nresponses add `errors: [{param, message}]`, one entry per offending\nparameter.\n\nInput is validated strictly, so a mistake fails loudly instead of returning\nunfiltered data: an unknown query parameter, a value outside a parameter's\nvocabulary, and an inverted range (`revenue_min` above `revenue_max`,\n`founded_from` after `founded_to`) are all `422`. Enum values stay\ncase-insensitive and accept the documented alternative spellings.\n\nA `503 Service Unavailable` (problem type `service-unavailable`) means the\nservice was briefly too busy to answer in time. Like every error it costs\nno credits. It carries a `Retry-After` header (seconds): wait that long and\nsend the same request again, with the same `cursor` when paginating.\n\n## Stability\n\nObject types carry an `object` discriminator (e.g. `\"object\": \"company\"`).\nNullable fields are always present (never omitted) and list fields default\nto `[]` so client codegen output is stable across releases.\n\n## Subscriptions\n\nStay current without polling on a fixed schedule: subscribe a single\ncompany to one data slice and firmendata detects changes for you on the\ncadence you choose, under `/subscriptions`. Pick one of three delivery\nmodes via `notification_type`:\n\n* **Webhook** (`notification_type: \"webhook\"`) — firmendata POSTs a\n  signed JSON body to your `webhook_url` on each change. Every request is\n  HMAC-SHA256 signed; verify `X-Firmendata-Signature` against the\n  `webhook_secret` returned at creation. Requires `webhook_url`.\n\n* **Email** (`notification_type: \"email\"`) — a bilingual notification to\n  `recipient_email` (with the register document attached as a PDF for\n  `doc_*` subscriptions). Requires `recipient_email`.\n\n* **Poll-only / async** (`notification_type: null` — the **default**) —\n  no outbound delivery is performed. Each detected\n  change becomes a `subscription_event`, and you retrieve the payload\n  by polling `GET /subscriptions/{id}/events` with the subscription\n  (job) id returned on create. Omit both `webhook_url` and\n  `recipient_email`. Ideal when you can't expose an inbound webhook\n  endpoint and would rather pull changes on your own schedule.\n\n`mode` selects `recurring` (deliver on every change) or `one_time`\n(poll until the first successful delivery, then stop); `cadence` controls\nhow often the change check runs.\n\n## Pricing\n\nEvery successful 2xx call deducts credits from your account; 4xx and 5xx\nresponses are free — no credits are spent on failed requests. A 2xx that\ncarries no data is free too: a cap table or UBO report whose\n`coverage.status` says there is nothing on file, or a financials response\nfor a company without any financial data. Every response states what it\ncost in the `X-Credits-Charged` header (`0` when nothing was charged).\n\nCheck your balance at any time with `GET /v1/account/credits` (free):\nit returns `balance`, split into free monthly and purchased credits, and\nthe last 7 days' spend.\n\nPer-endpoint credit costs, subscription pricing, plan allowances, and\nrate-limit tiers are listed on the [pricing page](https://firmendata.com/en/plans)\n— the single source of truth, so this spec links there instead of\nduplicating numbers that can drift.",
+    "description": "Programmatic access to European company-register data: register profile, filed financial\nstatements, company events and cap tables. Coverage differs by country; the sources below say what\neach register provides.\n\n## Data sources and licences\n\nUK company data: Source: Companies House. Contains public sector information licensed under the Open Government Licence v3.0.\n\nUK coordinates: Contains OS data © Crown copyright and database right; Contains Royal Mail data © Royal Mail copyright and database right; Source: Office for National Statistics licensed under the Open Government Licence v3.0\n\nUK payment practices: Source: GOV.UK / Department for Business and Trade. Contains public sector information licensed under the Open Government Licence v3.0.\n\nIrish company data (register profile and filing dates; the register publishes no directors,\nowners, accounts figures or documents as open data): Contains Irish Public Sector Data licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Source: Companies Registration Office (CRO). Data modified by FirmenData (addresses, industry codes and legal forms normalised, display names cased). Licence: https://creativecommons.org/licenses/by/4.0/\n\nSpanish company data (register profile and register acts from the official gazette BORME,\nfrom 2009 on; no accounts figures or shareholders): Basado en datos de la Agencia Estatal Boletín Oficial del Estado (www.boe.es), BORME. Datos procesados por FirmenData. Each Spanish company's\n`attribution` adds the date of its last update.\n\nPolish company data (register profile, activity codes and filed-document dates from the\nNational Court Register; no natural persons, accounts figures or document copies):\nSource: Ministry of Justice, Krajowy Rejestr Sądowy (KRS). Data processed by FirmenData. Not an official extract. Each Polish company's `attribution` adds the day the data was retrieved.\n\nCzech company data (register profile, objects of business, activity codes and size class from\nthe public register and the Czech Statistical Office; no natural persons, accounts figures or\ndocument copies): Zdroj: Ministerstvo spravedlnosti ČR, veřejný rejstřík (dataor.justice.cz). Data processed by FirmenData. Not an official extract. Klasifikace CZ-NACE a velikost: ČSÚ (RES), adresní body: ČÚZK (RÚIAN), CC BY 4.0. Each Czech company's `attribution` adds the state of the\nregister data.\n\nLatvian company data (register profile, capital, former names and annual-report figures from the\nRegister of Enterprises; activity codes and headcounts from the State Revenue Service; address\npoints from the State Land Service; no natural persons or document copies): Avots: Latvijas Republikas Uzņēmumu reģistrs, atvērtie dati (CC0 1.0). Nodokļu dati: Valsts ieņēmumu dienests (CC0 1.0). Adrešu dati: © Valsts zemes dienests, Valsts adrešu reģistrs, CC BY 4.0. Data processed by FirmenData. Not an official extract.\nEach Latvian company's `attribution` adds the state of the register data.\n\nBelgian company data (register profile, legal form, juridical situation, establishments and\nactivity codes from the Crossroads Bank for Enterprises; no natural persons, financial figures or\ndocument copies): Source: Crossroads Bank for Enterprises (KBO/BCE), FPS Economy, open data, updated daily. Postcode regions: BeST Address (FOD BOSA, CC BY 4.0; Digitaal Vlaanderen; SPW – ICAR; Paradigm). Data processed by FirmenData. Not an official extract; no guarantee by the FPS Economy. Each Belgian company's\n`attribution` names the date of the register data instead of \"updated daily\". Personal data from\nthe Belgian register may not be used for direct marketing.\n\nDanish company data (register profile, legal form, status, industry, secondary names and the\nreklamebeskyttet flag from the Central Business Register; annual-report figures from the Danish\nBusiness Authority; corporate tax lists from the Danish Tax Agency; no natural persons or document\ncopies): Kilde: Det Centrale Virksomhedsregister (CVR), Erhvervsstyrelsen; årsrapporter: Erhvervsstyrelsen; skattelister: Skattestyrelsen. Data processed by FirmenData. Not an official extract. CVR data under CC BY 4.0. Each Danish company's `attribution` adds the state of the register data\n(\"stand\"). Contact data of a company marked reklamebeskyttet may not be used for direct marketing\n(CVR-loven § 19) and is passed on only with `reklamebeskyttet_notice`.\n\nNorwegian company data (register profile, legal form, register memberships, status flags, capital and headcount from the Central Coordinating Register for Legal Entities; address points from the Norwegian Mapping Authority; no natural persons, financial figures or document copies): Kilde: Brønnøysundregistrene (Enhetsregisteret, Foretaksregisteret, Regnskapsregisteret). Inneholder data under Norsk lisens for offentlige data (NLOD) tilgjengeliggjort av Brønnøysundregistrene. Data processed by FirmenData. Not an official extract. Each Norwegian company's `attribution` adds the state of the register data (\"stand\"). Norwegian register data is updated daily: new companies, changes, deletions and insolvencies usually appear the morning after they are registered.\n\nPublic procurement notices: Tenders Electronic Daily (TED).\n\n## Documentation and machine-readable entry points\n\nEverything below is public and needs no API key:\n\n- `GET https://api.firmendata.com/v1/openapi.json`: this OpenAPI 3 document as plain JSON, for SDK generators and tooling.\n- `GET https://api.firmendata.com/v1/`: a small JSON index linking the spec, the interactive references and the account endpoints.\n- Interactive references: [Scalar](https://api.firmendata.com/v1/scalar), [Swagger UI](https://api.firmendata.com/v1/docs), [ReDoc](https://api.firmendata.com/v1/redoc).\n- Guides and SDKs: [firmendata.com/en/developer/apis](https://firmendata.com/en/developer/apis).\n\n## Authentication\n\nBearer token in the `Authorization` header. Create and manage your\ntokens in [API Key Settings](https://firmendata.com/de/developer/api-keys).\n\n## Identifying your integration\n\nOptionally send `X-FirmenData-Client: <name>/<version>` (lower-case name of letters, digits, `.`, `_`, `-`, up to 32 characters; version up to 32 characters, e.g. `X-FirmenData-Client: acme-crm/2.1.0`) so we can tell integrations apart when you contact support. Our SDKs and the n8n node send it automatically. The header is informational only: it never changes pricing, rate limits or responses, and an invalid value is ignored.\n\n## Data freshness\n\nEvery company endpoint exposes a `freshness` object so you can see, at\na glance, how stale the response is and which fetch mode produced it:\n\n```jsonc\n\"freshness\": {\n  \"object\": \"freshness\",\n  \"last_checked_at\": \"2026-04-30T12:14:08Z\",\n  \"realtime_fetching_status\": \"realtime_fetching_disabled\"\n}\n```\n\n`last_checked_at` is the UTC timestamp of the last successful refresh\nof the underlying data slice from the register. Compare it\nagainst your own staleness tolerance to decide which of the three\nfetch modes below fits the call. `null` means the slice has never been\nsuccessfully fetched for this company.\n\nThere are three ways to consume the data, each with a different\nfreshness guarantee:\n\n1. **Cached read (default).** Returns the most recent data we already\n   have on file for the company. Cheapest and fastest. The data may\n   be stale — the `freshness.last_checked_at` field tells you exactly\n   how stale.\n\n2. **Realtime fetch (`fetch_realtime=true`).** Refreshes the\n   underlying slice inline before responding, from the German\n   registries or, for UK (GB) companies, from Companies House. Costs more\n   credits and adds upstream latency (typically several seconds, sometimes\n   longer). For company endpoints, this affects German (DE) and UK (GB)\n   companies only; companies of every other country ignore the flag and\n   incur no realtime surcharge. `/v1/companies/{eu_id}/financials` costs 20\n   credits for a live refresh of German filings or Companies House accounts.\n   If the requested German register file or filings were already checked today (UTC),\n   the endpoint uses that check at the realtime price without a new register request.\n   On upstream\n   failure, the response falls back to the most recent cached data\n   for the company; `freshness.realtime_fetching_status` reports the\n   outcome (`success`, `platform_unavailable`,\n   `documents_temporarily_unavailable`, `file_unavailable`,\n   `company_unavailable`, or `realtime_fetching_disabled`). When we\n   have no record of the company at all, the endpoint returns 404\n   the same as without `fetch_realtime`.\n   If a live German register-file or financials fetch exceeds its time limit of about 75 seconds,\n   the endpoint returns stored data with `platform_unavailable` while the fetch\n   continues in the background, so a retry a minute later usually returns `success`.\n   When the register court has been failing repeatedly, the live fetch is skipped\n   for a few minutes and `platform_unavailable` is returned at once.\n\n   Realtime is opt-in per call and available to every API key (no plan\n   upgrade needed); only the call price differs. Without\n   `fetch_realtime=true`, every response is a cached read and reports\n   `realtime_fetching_status: realtime_fetching_disabled`. That is the\n   normal value, not an error and not a restriction of your key. The values:\n\n   | `realtime_fetching_status` | Meaning |\n   |---|---|\n   | `realtime_fetching_disabled` | No live fetch ran: `fetch_realtime` was not set (the default), or it does not apply to this company's country or this endpoint. Cached data. |\n   | `success` | The live fetch ran and its data is in this response. |\n   | `platform_unavailable` | The register could not be reached or the live fetch failed; cached data. |\n   | `documents_temporarily_unavailable` | The register answered but its documents could not be fetched right now; cached data. |\n   | `file_unavailable` | The register offers no file of the needed kind for this company; cached data. |\n   | `company_unavailable` | The register did not return this company; cached data. |\n\n   On `/companies/autocomplete` and `/companies/search` the flag means\n   *discovery* rather than refresh: the keyword is searched against the\n   German registers (German companies only; with `country` set to another\n   country the flag has no effect), so companies we do not have yet can appear in the\n   same response with their identity and registered seat. Their full\n   profile may become available shortly after at no extra cost.\n\n3. **Subscriptions** (`details` and `history` for companies of every\n   country; each subscription type lists the countries it covers). The only mode that *guarantees* you eventually\n   see fresh data: failed data checks are retried on the\n   configured cadence. Updates arrive by webhook or through the events API\n   when something changes. Manage subscriptions via `/subscriptions`.\n\n## Pagination\n\nList endpoints (`/companies/search`, `/lists/{list_id}`, `/subscriptions`,\n`/subscriptions/{id}/events`) use opaque cursor pagination and return the\nsame `pagination` object. Pass the `pagination.next_cursor` value from a\nresponse back unchanged as the `cursor` query parameter to fetch the next\npage. Cursors are signed: one that was edited, or issued by a different\nendpoint, is rejected with `422`. A search cursor also remembers the\nfilters of the request that issued it, so the next page needs only\n`cursor`; repeating the same filters is fine, changing them is a `422`.\nSearch and list cursors are not\nguaranteed to survive a deploy. Feed cursors under `/v1/feeds` persist\nacross deploys and restarts: keep `next_cursor` even after an empty page.\nFeed positions expire after seven days; restart with `since` if expired.\n\n## Rate limits\n\nEvery bearer token is capped at:\n\n- **5 requests per second** (burst protection)\n- **100 requests per minute** (sustained)\n\nBoth windows are enforced via a sliding-window counter, so limits degrade\ngracefully across window boundaries. Every response — success or error —\nincludes headers so clients can self-pace:\n\n- `RateLimit-Limit` — numeric limit of the tighter window currently applying\n- `RateLimit-Remaining` — calls left in that window (never negative)\n- `RateLimit-Reset` — seconds until the window resets\n- `RateLimit-Warning` — present only when fewer than 10% of the window\n  remains; a hint to slow down before hitting 429\n\nWhen a limit is exceeded the server returns `429 Too Many Requests` with\na `Retry-After` header (seconds) and an RFC 7807 body. Rejected requests\ndo not consume the limit or any credits — they are free to retry once\nthe reset period elapses.\n\n## Errors\n\nAll non-2xx responses follow [RFC 7807 `application/problem+json`](https://datatracker.ietf.org/doc/html/rfc7807).\nThe body always carries `type`, `title`, `status`, `detail`, `instance` and\n`request_id` (the same value as the `X-Request-Id` response header); 422\nresponses add `errors: [{param, message}]`, one entry per offending\nparameter.\n\nInput is validated strictly, so a mistake fails loudly instead of returning\nunfiltered data: an unknown query parameter, a value outside a parameter's\nvocabulary, and an inverted range (`revenue_min` above `revenue_max`,\n`founded_from` after `founded_to`) are all `422`. Enum values stay\ncase-insensitive and accept the documented alternative spellings.\n\nA `503 Service Unavailable` (problem type `service-unavailable`) means the\nservice was briefly too busy to answer in time. Like every error it costs\nno credits. It carries a `Retry-After` header (seconds): wait that long and\nsend the same request again, with the same `cursor` when paginating.\n\n## Stability\n\nObject types carry an `object` discriminator (e.g. `\"object\": \"company\"`).\nNullable fields are always present (never omitted) and list fields default\nto `[]` so client codegen output is stable across releases.\n\n## Subscriptions\n\nStay current without polling on a fixed schedule: subscribe a single\ncompany to one data slice and firmendata detects changes for you on the\ncadence you choose, under `/subscriptions`. Pick one of three delivery\nmodes via `notification_type`:\n\n* **Webhook** (`notification_type: \"webhook\"`) — firmendata POSTs a\n  signed JSON body to your `webhook_url` on each change. Every request is\n  HMAC-SHA256 signed; verify `X-Firmendata-Signature` against the\n  `webhook_secret` returned at creation. Requires `webhook_url`.\n\n* **Email** (`notification_type: \"email\"`) — a bilingual notification to\n  `recipient_email` (with the register document attached as a PDF for\n  `doc_*` subscriptions). Requires `recipient_email`.\n\n* **Poll-only / async** (`notification_type: null` — the **default**) —\n  no outbound delivery is performed. Each detected\n  change becomes a `subscription_event`, and you retrieve the payload\n  by polling `GET /subscriptions/{id}/events` with the subscription\n  (job) id returned on create. Omit both `webhook_url` and\n  `recipient_email`. Ideal when you can't expose an inbound webhook\n  endpoint and would rather pull changes on your own schedule.\n\n`mode` selects `recurring` (deliver on every change) or `one_time`\n(poll until the first successful delivery, then stop); `cadence` controls\nhow often the change check runs.\n\n## Pricing\n\nEvery successful 2xx call deducts credits from your account; 4xx and 5xx\nresponses are free — no credits are spent on failed requests. A 2xx that\ncarries no data is free too: a cap table or UBO report whose\n`coverage.status` says there is nothing on file, or a financials response\nfor a company without any financial data. Every response states what it\ncost in the `X-Credits-Charged` header (`0` when nothing was charged).\n\nCheck your balance at any time with `GET /v1/account/credits` (free):\nit returns `balance`, split into free monthly and purchased credits, and\nthe last 7 days' spend.\n\nPer-endpoint credit costs, subscription pricing, plan allowances, and\nrate-limit tiers are listed on the [pricing page](https://firmendata.com/en/plans)\n— the single source of truth, so this spec links there instead of\nduplicating numbers that can drift.",
     "license": {
       "name": "Commercial",
       "url": "https://firmendata.com/en/terms-and-conditions"
@@ -14215,7 +14573,7 @@
             }
           },
           {
-            "description": "Restrict all suggestions to one country's company register, as an ISO 3166-1 alpha-2 code from the list of allowed values. Case-insensitive; omitted searches all countries.",
+            "description": "Restrict all suggestions to one country's company register, as an ISO 3166-1 alpha-2 code from the list of allowed values. Case-insensitive, and country names are accepted as in `/companies/search`; omitted searches all countries.",
             "in": "query",
             "name": "country",
             "required": false,
@@ -14233,7 +14591,8 @@
                     "CZ",
                     "BE",
                     "LV",
-                    "DK"
+                    "DK",
+                    "NO"
                   ],
                   "type": "string"
                 },
@@ -14241,7 +14600,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Restrict all suggestions to one country's company register, as an ISO 3166-1 alpha-2 code from the list of allowed values. Case-insensitive; omitted searches all countries.",
+              "description": "Restrict all suggestions to one country's company register, as an ISO 3166-1 alpha-2 code from the list of allowed values. Case-insensitive, and country names are accepted as in `/companies/search`; omitted searches all countries.",
               "title": "Country"
             }
           },
@@ -14439,7 +14798,7 @@
     },
     "/v1/companies/search": {
       "get": {
-        "description": "Full-text + filter search over German, Swiss and Austrian commercial registers and the UK Companies House register. Cursor-paginated,\nup to 50 hits per page. `total_approx` caps at 10,000 — tighten filters for an\nexact count.\n\nEach hit carries identity and registered seat, the register reference (court,\ntype, number), headline financials in EUR, the company's website, and the CPV\ncodes of any EU tenders it won.\n\nFilter values are case-insensitive, several filters accept multiple values, and\nthe financial figures need one caveat before you compute ratios with them — see\nthe **Search** section above for all three. Unknown parameters, unknown filter\nvalues and inverted ranges (`*_min` above `*_max`, `founded_from` after\n`founded_to`) are rejected with `422` instead of being ignored.\n\nSetting `fetch_realtime=true` additionally searches the German registers live\nfor `q` (or `company_name`, one of which is then required) and appends any\ncompanies not yet known to firmendata to the first page, carrying identity and\nseat only. First page only — omit `cursor`. Not run when `country` is set to a\ncountry other than `DE` (GB, CH, AT): the response is then the local result,\nwith `freshness.realtime_fetching_status=realtime_fetching_disabled`.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
+        "description": "Full-text + filter search over the company registers of every country `country` accepts. Cursor-paginated,\nup to 50 hits per page. `total_approx` caps at 10,000 — tighten filters for an\nexact count.\n\nEach hit carries identity and registered seat, the register reference (court,\ntype, number), headline financials in EUR, the company's website, and the CPV\ncodes of any EU tenders it won.\n\nFilter values are case-insensitive, several filters accept multiple values, and\nthe financial figures need one caveat before you compute ratios with them — see\nthe **Search** section above for all three. Unknown parameters, unknown filter\nvalues and inverted ranges (`*_min` above `*_max`, `founded_from` after\n`founded_to`) are rejected with `422` instead of being ignored.\n\nSetting `fetch_realtime=true` additionally searches the German registers live\nfor `q` (or `company_name`, one of which is then required) and appends any\ncompanies not yet known to firmendata to the first page, carrying identity and\nseat only (`legal_status` is `null`). They are appended only when no filter\nother than `q`, `company_name` and `country` is set, because nothing else is\nknown about them yet. First page only — omit `cursor`. Not run when `country`\nis set to a country other than `DE`: the response is then the local result,\nwith `freshness.realtime_fetching_status=realtime_fetching_disabled`.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
         "operationId": "searchCompanies",
         "parameters": [
           {
@@ -14994,7 +15353,7 @@
             }
           },
           {
-            "description": "Legal form of the company, in any country (see the `Rechtsform` enum, including `Ltd (UK)` and `LLP (UK)`). Multi-valued. Common abbreviations and the long forms are accepted too (`eK`, `UG (haftungsbeschränkt)`, `GmbH & Co KG`).",
+            "description": "Legal form of any country `country` accepts (see the `Rechtsform` enum; a form shared by name across countries carries its country, e.g. `GmbH (AT)`). Combine with `country` to stay in one register. Multi-valued. Common abbreviations and the long forms are accepted too (`eK`, `UG (haftungsbeschränkt)`, `GmbH & Co KG`).",
             "in": "query",
             "name": "rechtsform",
             "required": false,
@@ -15010,7 +15369,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Legal form of the company, in any country (see the `Rechtsform` enum, including `Ltd (UK)` and `LLP (UK)`). Multi-valued. Common abbreviations and the long forms are accepted too (`eK`, `UG (haftungsbeschränkt)`, `GmbH & Co KG`).",
+              "description": "Legal form of any country `country` accepts (see the `Rechtsform` enum; a form shared by name across countries carries its country, e.g. `GmbH (AT)`). Combine with `country` to stay in one register. Multi-valued. Common abbreviations and the long forms are accepted too (`eK`, `UG (haftungsbeschränkt)`, `GmbH & Co KG`).",
               "examples": [
                 [
                   "GmbH",
@@ -15267,13 +15626,13 @@
             }
           },
           {
-            "description": "Also search the German registers live for `q` / `company_name` (one is required with this flag) and append any companies not yet known to us, carrying identity and seat only. First page only. Adds a few seconds of latency and costs more credits; refresh failures never fail the request — check `freshness.realtime_fetching_status`.",
+            "description": "Also search the German registers live for `q` / `company_name` (one is required with this flag) and append any companies not yet known to us, carrying identity and seat only (`legal_status` `null`). They are appended only when no filter other than `q`, `company_name` and `country` is set. First page only. Adds a few seconds of latency and costs more credits; refresh failures never fail the request — check `freshness.realtime_fetching_status`.",
             "in": "query",
             "name": "fetch_realtime",
             "required": false,
             "schema": {
               "default": false,
-              "description": "Also search the German registers live for `q` / `company_name` (one is required with this flag) and append any companies not yet known to us, carrying identity and seat only. First page only. Adds a few seconds of latency and costs more credits; refresh failures never fail the request — check `freshness.realtime_fetching_status`.",
+              "description": "Also search the German registers live for `q` / `company_name` (one is required with this flag) and append any companies not yet known to us, carrying identity and seat only (`legal_status` `null`). They are appended only when no filter other than `q`, `company_name` and `country` is set. First page only. Adds a few seconds of latency and costs more credits; refresh failures never fail the request — check `freshness.realtime_fetching_status`.",
               "title": "Fetch Realtime",
               "type": "boolean"
             }
@@ -15932,7 +16291,7 @@
     },
     "/v1/companies/{eu_id}/documents": {
       "get": {
-        "description": "List register documents, including older document versions, from a live\nregistry check, reusing a successful check from the last 24 hours.\n`freshness.last_checked_at` says when the check ran. A live check typically\ntakes several seconds when needed.\n\nPass a document's `document_id` and its `type` as `file_type` to\n`GET /v1/companies/{eu_id}/documents/download` to download that version.\n`register_extract_current` and `register_extract_chronological` are generated\non request and have no `document_id`; download them by `file_type`.\n`stored` indicates that a copy is already available for immediate download.\n\nWhen the registries are unreachable or the company is no longer listed,\nthe response serves the stored catalog with the outcome in `freshness`.\nUnreachable-registry, unavailable-company and empty answers are not billed.\nCompanies of every country other than Germany (DE) return an empty list with\n`coverage.status=not_applicable` and the explanation in `coverage.reason`, and are not billed;\nfor UK companies `coverage.external_url` links to the filing history at Companies House.\nThis endpoint accepts no `fetch_realtime` parameter.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
+        "description": "List register documents, including older document versions, from a live\nregistry check, reusing a successful check from the last 24 hours.\n`freshness.last_checked_at` says when the check ran. A live check typically\ntakes several seconds when needed.\n\nPass a document's `document_id` and its `type` as `file_type` to\n`GET /v1/companies/{eu_id}/documents/download` to download that version.\n`register_extract_current` and `register_extract_chronological` are generated\non request and have no `document_id`; download them by `file_type`.\n`stored` indicates that a copy is already available for immediate download.\nDocument types a company does not serve because they carry data removed at a\ndata subject's request (GDPR) are left out.\n\nWhen the registries are unreachable or the company is no longer listed,\nthe response serves the stored catalog with the outcome in `freshness`.\nUnreachable-registry, unavailable-company and empty answers are not billed.\nCompanies of every country other than Germany (DE) return an empty list with\n`coverage.status=not_applicable` and the explanation in `coverage.reason`, and are not billed;\nfor UK companies `coverage.external_url` links to the filing history at Companies House.\nThis endpoint accepts no `fetch_realtime` parameter.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
         "operationId": "listCompanyDocuments",
         "parameters": [
           {
@@ -16194,7 +16553,7 @@
     },
     "/v1/companies/{eu_id}/documents/download": {
       "get": {
-        "description": "Resolve one register document for the company and return a\nshort-lived presigned download URL alongside its metadata.\n\n- **`file_type`** — required. One of:\n\n  | `file_type` | German term | Coverage |\n  |---|---|---|\n  | `register_extract_current` | Aktueller Abdruck | Every Handelsregister-registered company. |\n  | `register_extract_chronological` | Chronologischer Abdruck | Every Handelsregister-registered company. |\n  | `shareholder_list` | Liste der Gesellschafter | GmbH and UG (haftungsbeschränkt) only. Companies founded via the simplified procedure (§2 Abs. 1a GmbHG) file no separate Liste — request `model_protocol` instead to download their founding deed. **For parsed cap-table data** (which already auto-falls-back to the Musterprotokoll), call `/companies/{eu_id}/shareholders` rather than this endpoint. |\n  | `articles_of_association` | Gesellschaftsvertrag / Satzung / Statut (the German name varies by legal form: Gesellschaftsvertrag for GmbH/KG/OHG/GbR, Satzung for AG/eG/Verein, Statut for some specific forms) | Most companies — but not those founded via the simplified procedure, which use a Musterprotokoll (`model_protocol`) in place of a constitutional document. |\n  | `company_registration` | Anmeldung | Any newly-registered company. |\n  | `model_protocol` | Musterprotokoll | **Only** companies founded with the simplified procedure under §2 Abs. 1a GmbHG. Legally substitutes for both the constitutional document (Gesellschaftsvertrag / Satzung / Statut) and the Liste der Gesellschafter for those companies — it names the founders and their share allocations directly. |\n\n  Wire values mirror the corresponding `subscription_type` values on\n  `POST /v1/subscriptions`, so a webhook event_type like\n  `articles_of_association.updated` can be passed straight through here\n  to download the file that triggered it.\n- **`file_id`** — optional. When omitted, falls back to the latest published\n  file of the requested type.\n- **`document_id`** — optional catalog identifier (`doc_<int>`) from\n  `GET /v1/companies/{eu_id}/documents`. Downloads that specific document version,\n  including older versions, fetching it on demand when no stored copy exists.\n  `file_type` must match. Cannot be combined with `file_id` or\n  `fetch_realtime=true`. Register extracts have no catalog identifier;\n  request them by `file_type`.\n- **`fetch_realtime`** — optional. When `true`, fetch the requested\n  `file_type` from the German registries before resolving the file, so the\n  presigned URL points at the freshest version. Adds upstream latency\n  (typically several seconds). Failures are surfaced via\n  `freshness.realtime_fetching_status`; the response still falls back to the most\n  recent available file when realtime fetching fails.\n\nRegister documents exist for German (DE) companies only: a company of any\nother country answers `404`, with the reason in `detail`.\n\nReturns `404` when no matching document is available — the `detail`\nfield distinguishes whether the document is unknown to the German\nregistries, whether the company is no longer present in the registries,\nor whether the registries were unreachable. A `404` costs no credits. The\n`download_url` is valid for 1 day; refetch this endpoint to obtain a new\nURL when it expires.\n\n`is_outdated` flags a register extract older than the company's latest\nregister entry; request it with `fetch_realtime=true` for a current copy.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
+        "description": "Resolve one register document for the company and return a\nshort-lived presigned download URL alongside its metadata.\n\n- **`file_type`** — required. One of:\n\n  | `file_type` | German term | Coverage |\n  |---|---|---|\n  | `register_extract_current` | Aktueller Abdruck | Every Handelsregister-registered company. |\n  | `register_extract_chronological` | Chronologischer Abdruck | Every Handelsregister-registered company. |\n  | `shareholder_list` | Liste der Gesellschafter | GmbH and UG (haftungsbeschränkt) only. Companies founded via the simplified procedure (§2 Abs. 1a GmbHG) file no separate Liste — request `model_protocol` instead to download their founding deed. **For parsed cap-table data** (which already auto-falls-back to the Musterprotokoll), call `/companies/{eu_id}/shareholders` rather than this endpoint. |\n  | `articles_of_association` | Gesellschaftsvertrag / Satzung / Statut (the German name varies by legal form: Gesellschaftsvertrag for GmbH/KG/OHG/GbR, Satzung for AG/eG/Verein, Statut for some specific forms) | Most companies — but not those founded via the simplified procedure, which use a Musterprotokoll (`model_protocol`) in place of a constitutional document. |\n  | `company_registration` | Anmeldung | Any newly-registered company. |\n  | `model_protocol` | Musterprotokoll | **Only** companies founded with the simplified procedure under §2 Abs. 1a GmbHG. Legally substitutes for both the constitutional document (Gesellschaftsvertrag / Satzung / Statut) and the Liste der Gesellschafter for those companies — it names the founders and their share allocations directly. |\n\n  Wire values mirror the corresponding `subscription_type` values on\n  `POST /v1/subscriptions`, so a webhook event_type like\n  `articles_of_association.updated` can be passed straight through here\n  to download the file that triggered it.\n- **`file_id`** — optional. When omitted, falls back to the latest published\n  file of the requested type.\n- **`document_id`** — optional catalog identifier (`doc_<int>`) from\n  `GET /v1/companies/{eu_id}/documents`. Downloads that specific document version,\n  including older versions, fetching it on demand when no stored copy exists.\n  `file_type` must match. Cannot be combined with `file_id` or\n  `fetch_realtime=true`. Register extracts have no catalog identifier;\n  request them by `file_type`.\n- **`fetch_realtime`** — optional. When `true`, fetch the requested\n  `file_type` from the German registries before resolving the file, so the\n  presigned URL points at the freshest version. Adds upstream latency\n  (typically several seconds). Failures are surfaced via\n  `freshness.realtime_fetching_status`; the response still falls back to the most\n  recent available file when realtime fetching fails.\n\nRegister documents exist for German (DE) companies only: a company of any\nother country answers `404`, with the reason in `detail`.\n\nReturns `404` when no matching document is available — the `detail`\nfield distinguishes whether the document is unknown to the German\nregistries, whether the company is no longer present in the registries,\nor whether the registries were unreachable. A company with data removed at\na data subject's request (GDPR: a person, the street address or the\nregister text) serves none of the document types that carry it, since a\nfiled document cannot be redacted: those return `404` too. A `404` costs no credits. The\n`download_url` is valid for 1 day; refetch this endpoint to obtain a new\nURL when it expires.\n\n`is_outdated` flags a register extract older than the company's latest\nregister entry; request it with `fetch_realtime=true` for a current copy.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
         "operationId": "downloadCompanyDocument",
         "parameters": [
           {
@@ -17478,7 +17837,7 @@
     },
     "/v1/companies/{eu_id}/shareholders": {
       "get": {
-        "description": "Current shareholder information for supported legal forms.\n\n- **Coverage status** — `available` when shareholders are known, `not_applicable` for forms outside coverage, or `not_filed` when a supported form has no list available\n- **Shareholders** — each participant with nominal capital and percentage of capital where available\n- **Freshness** — when the shareholder information was last checked, where available\n- **`fetch_realtime`** — optional. When `true`, retrieve the current shareholder list from the German register before returning.\n  Adds upstream latency (typically several seconds). Refresh failures are surfaced via `freshness.realtime_fetching_status`; the response still\n  falls back to the most recent available cap table when a refresh fails.\n\nHistorical snapshots and cross-filing diffs are reserved for a later release.\n\n**Germany (DE):** latest aggregated Gesellschafterliste for a GmbH or UG.\n\n**Austria (AT):** current registered shareholders for GmbH and FlexCo,\nlimited partners for KG, and a sole shareholder when disclosed for AG.\nRealtime fetching is disabled.\n\n**Switzerland (CH):** shareholders of a GmbH / Sàrl / Sagl, replayed from the\nSwiss Official Gazette of Commerce (SHAB) publications; other Swiss legal\nforms are `not_applicable`. Realtime fetching is disabled.\n\n**United Kingdom (GB):** always `not_applicable`. No UK register publishes a\nstructured shareholder list; owners and controllers above 25 % are persons\nwith significant control, returned by `GET /v1/companies/{eu_id}/ubo`.\n\n**Ireland (IE), Spain (ES), Poland (PL), Czechia (CZ), Belgium (BE), Latvia (LV) and Denmark (DK):** always `not_applicable`, with the country's reason in\n`coverage.reason` (for example, the Irish Companies Registration Office\npublishes no shareholder list as open data).\n\nA response without a cap table (`coverage.status` other than `available`)\ncosts no credits.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
+        "description": "Current shareholder information for supported legal forms.\n\n- **Coverage status** — `available` when shareholders are known, `not_applicable` for forms outside coverage, or `not_filed` when a supported form has no list available\n- **Shareholders** — each participant with nominal capital and percentage of capital where available\n- **Freshness** — when the shareholder information was last checked, where available\n- **`fetch_realtime`** — optional. When `true`, retrieve the current shareholder list from the German register before returning.\n  Adds upstream latency (typically several seconds). Refresh failures are surfaced via `freshness.realtime_fetching_status`; the response still\n  falls back to the most recent available cap table when a refresh fails.\n\nHistorical snapshots and cross-filing diffs are reserved for a later release.\n\n**Germany (DE):** latest aggregated Gesellschafterliste for a GmbH or UG.\n\n**Austria (AT):** current registered shareholders for GmbH and FlexCo,\nlimited partners for KG, and a sole shareholder when disclosed for AG.\nRealtime fetching is disabled.\n\n**Switzerland (CH):** shareholders of a GmbH / Sàrl / Sagl, replayed from the\nSwiss Official Gazette of Commerce (SHAB) publications; other Swiss legal\nforms are `not_applicable`. Realtime fetching is disabled.\n\n**United Kingdom (GB):** always `not_applicable`. No UK register publishes a\nstructured shareholder list; owners and controllers above 25 % are persons\nwith significant control, returned by `GET /v1/companies/{eu_id}/ubo`.\n\n**Ireland (IE), Spain (ES), Poland (PL), Czechia (CZ), Belgium (BE), Latvia (LV), Denmark (DK) and Norway (NO):** always `not_applicable`, with the country's reason in\n`coverage.reason` (for example, the Irish Companies Registration Office\npublishes no shareholder list as open data).\n\nA response without a cap table (`coverage.status` other than `available`)\ncosts no credits.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
         "operationId": "getCompanyShareholders",
         "parameters": [
           {
@@ -17755,7 +18114,7 @@
     },
     "/v1/companies/{eu_id}/ubo": {
       "get": {
-        "description": "Walk the company's ownership chain and identify the natural persons\nwho ultimately benefit from it.\n\nFor every German GmbH/UG encountered in the chain, the latest filed\nGesellschafterliste is read; recursion stops at natural persons,\nforeign organisations, or any organisation without a German\nGesellschafterliste obligation. Each branch carries its direct share\npercentage. Beneficial-owner attribution follows the German\n\"all-or-nothing\" rule: each link in the chain is independently checked\nagainst the 25 % control threshold (covering both >50 % majority\ncontrol and >25 % Sperrminorität under the BVA's post-TraFinG\nreading of §3 Abs. 2 Nr. 3 GwG). The share attributed to a UBO is\nthe share at the final hop into the root — the actual capital stake\nthe UBO ultimately controls, not the multiplicative product.\n\n- **Graph** — every node and directed `source → target` edge\n  traversed during the walk. Use it to render an ownership tree or to\n  audit which branches stop short.\n- **Beneficial owners** — natural persons attributed more than 25 %\n  of the root via direct holdings, controlled chains, or the sum of\n  both, sorted descending. Empty when no person crosses the threshold\n  (e.g. ownership diluted across many parties or the chain ends in\n  unresolved organisations). Fictional UBO under §3 Abs. 2 S. 5 GwG\n  is not surfaced.\n- **Potential beneficial owners** — unresolved organisations whose\n  summed effective share at the root crosses 25 % under the same\n  all-or-nothing rule. The natural person(s) controlling each entity\n  are candidate UBOs that we couldn't trace ourselves. Same-entity\n  dedup across multiple chain positions is by `(name, registered_\n  seat, country_code)`, so an org appearing twice with 15 % + 15 %\n  surfaces as one entry at 30 %.\n- **Coverage** — `coverage.status` distinguishes four states:\n  `available` (chain fully resolved, OR remaining unresolved\n  branches sum to ≤25 % effective share and cannot hide a UBO);\n  `partial` (an unresolved branch could hide a beneficial owner —\n  read `potential_beneficial_owners` and `coverage.reason`);\n  `not_filed` (no cap table on file); `not_applicable` (legal form\n  has no Gesellschafterliste obligation).\n- **Completeness** — `has_unresolved_branches` flags any non-root\n  unresolved node in the graph; whether that compromises the answer\n  is encoded in `coverage.status` (`partial` if so, otherwise\n  `available` with `coverage.reason` explaining why the unresolved\n  branches are immaterial).\n- **`fetch_realtime`** — optional. When `true`, refetch the latest\n  Liste der Gesellschafter for every German GmbH/UG in the chain\n  before building the graph. Adds noticeable latency (several seconds\n  per company in the chain). Failures are surfaced via\n  `freshness.realtime_fetching_status`; the graph still falls back to the most\n  recent available cap tables when a refresh fails.\n\n**Edge cases worth knowing:**\n\n- **Control passes through 100 %, not the chain product.** A holds\n  60 % of H, H holds 30 % of root → A is a UBO with\n  `effective_share_percent = 30`, not `18`. Each link is checked\n  independently against the 25 % threshold.\n- **Sperrminorität counts as control.** A 26 % blocking minority at\n  any intermediate level continues the chain; the 50 % majority bar\n  only matters as the higher of the two ways to qualify.\n- **Sub-threshold links break the chain.** A holds 15 % of H, H\n  holds 30 % of root → A is **not** attributed root ownership; H\n  isn't controlled by A.\n- **Direct positions aggregate even below 25 %.** A person holding\n  15 % + 15 % directly in the root is a UBO at 30 %.\n- **Multiple controlled branches sum.** A controls X and Y; X holds\n  30 %, Y holds 40 % of root → A's `effective_share_percent = 70`\n  (each branch is independently a control link, and the root-edge\n  shares add up).\n\n**Switzerland (CH) and Austria (AT):** `not_applicable` with\n`coverage.reason`; no ownership chain is walked for their companies yet.\n\n**Ireland (IE), Spain (ES), Poland (PL), Czechia (CZ), Belgium (BE), Latvia (LV) and Denmark (DK):** always `not_applicable` with the country's reason in\n`coverage.reason`. Irish beneficial owners, for example, are kept in the\nRegister of Beneficial Ownership (RBO), closed to general public access since\nthe ruling of the Court of Justice of the European Union of 22 November 2022.\n\n**United Kingdom (GB):** the chain is read from the Companies House\nregisters of persons with significant control (PSC), not from cap tables.\n\n- Every PSC link is, by its legal definition, significant control: more\n  than 25 % of the shares or voting rights, the right to appoint or remove\n  the majority of the board, or significant influence or control. Every\n  natural person reached through such links is listed as a beneficial owner;\n  a corporate PSC registered in the UK is followed into its own register when\n  its company number matches a UK company we hold (exactly, never by name).\n- Companies House reports **bands, not percentages**: `share_percent` is\n  the lower bound of the share band (\"more than 25 %\" → 25, \"50–75 %\" → 50,\n  \"75–100 %\" → 75) and `null` when the person or entity holds no share band\n  (control through voting rights, board appointments or influence only).\n  `effective_share_percent` sums those lower bounds over the branches into\n  the root and is `0` when none carries a share band — so for GB it is a\n  lower bound derived from the bands, never an exact percentage: it can be\n  25 or below, and the person is still a beneficial owner. Read the band\n  itself in `share_band` (on each edge and each beneficial owner) and how the\n  person controls the root in the owner's `control_types` (`shares`,\n  `voting_rights`, `appoints_directors`, `significant_influence`).\n- Names are as registered; the honorific (Mr, Mrs, Ms, Dr, …) is in\n  `person.title` and not repeated in `person.full_name`.\n- `fetch_realtime=true` refreshes the root company from Companies House and\n  is billed at the realtime price; `freshness.last_checked_at` is that refresh\n  when the chain holds no other company, otherwise the newest PSC snapshot.\n- Persons carry `birth_year` and `birth_month` as published by Companies House;\n  `date_of_birth` is null because no full date is published. No address is published.\n- `partial` names what the chain could not show: organisations we cannot\n  follow (foreign, or a UK registration we do not hold), protected entries\n  whose details Companies House withholds, and \"a registrable person exists\n  but is not identified\" statements. A company exempt from keeping a PSC\n  register (shares on a regulated market) is `not_applicable`; one that\n  states nobody has significant control is `available` with no owners.\n\nDesigned for KYC workflows where the freshest possible chain matters.\n\nA response with `coverage.status` `not_filed` or `not_applicable` carries no\nownership data and costs no credits.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
+        "description": "Walk the company's ownership chain and identify the natural persons\nwho ultimately benefit from it.\n\nFor every German GmbH/UG encountered in the chain, the latest filed\nGesellschafterliste is read; recursion stops at natural persons,\nforeign organisations, or any organisation without a German\nGesellschafterliste obligation. Each branch carries its direct share\npercentage. Beneficial-owner attribution follows the German\n\"all-or-nothing\" rule: each link in the chain is independently checked\nagainst the 25 % control threshold (covering both >50 % majority\ncontrol and >25 % Sperrminorität under the BVA's post-TraFinG\nreading of §3 Abs. 2 Nr. 3 GwG). The share attributed to a UBO is\nthe share at the final hop into the root — the actual capital stake\nthe UBO ultimately controls, not the multiplicative product.\n\n- **Graph** — every node and directed `source → target` edge\n  traversed during the walk. Use it to render an ownership tree or to\n  audit which branches stop short.\n- **Beneficial owners** — natural persons attributed more than 25 %\n  of the root via direct holdings, controlled chains, or the sum of\n  both, sorted descending. Empty when no person crosses the threshold\n  (e.g. ownership diluted across many parties or the chain ends in\n  unresolved organisations). Fictional UBO under §3 Abs. 2 S. 5 GwG\n  is not surfaced.\n- **Potential beneficial owners** — unresolved organisations whose\n  summed effective share at the root crosses 25 % under the same\n  all-or-nothing rule. The natural person(s) controlling each entity\n  are candidate UBOs that we couldn't trace ourselves. Same-entity\n  dedup across multiple chain positions is by `(name, registered_\n  seat, country_code)`, so an org appearing twice with 15 % + 15 %\n  surfaces as one entry at 30 %.\n- **Coverage** — `coverage.status` distinguishes four states:\n  `available` (chain fully resolved, OR remaining unresolved\n  branches sum to ≤25 % effective share and cannot hide a UBO);\n  `partial` (an unresolved branch could hide a beneficial owner —\n  read `potential_beneficial_owners` and `coverage.reason`);\n  `not_filed` (no cap table on file); `not_applicable` (legal form\n  has no Gesellschafterliste obligation).\n- **Completeness** — `has_unresolved_branches` flags any non-root\n  unresolved node in the graph; whether that compromises the answer\n  is encoded in `coverage.status` (`partial` if so, otherwise\n  `available` with `coverage.reason` explaining why the unresolved\n  branches are immaterial).\n- **`fetch_realtime`** — optional. When `true`, refetch the latest\n  Liste der Gesellschafter for every German GmbH/UG in the chain\n  before building the graph. Adds noticeable latency (several seconds\n  per company in the chain). Failures are surfaced via\n  `freshness.realtime_fetching_status`; the graph still falls back to the most\n  recent available cap tables when a refresh fails.\n\n**Edge cases worth knowing:**\n\n- **Control passes through 100 %, not the chain product.** A holds\n  60 % of H, H holds 30 % of root → A is a UBO with\n  `effective_share_percent = 30`, not `18`. Each link is checked\n  independently against the 25 % threshold.\n- **Sperrminorität counts as control.** A 26 % blocking minority at\n  any intermediate level continues the chain; the 50 % majority bar\n  only matters as the higher of the two ways to qualify.\n- **Sub-threshold links break the chain.** A holds 15 % of H, H\n  holds 30 % of root → A is **not** attributed root ownership; H\n  isn't controlled by A.\n- **Direct positions aggregate even below 25 %.** A person holding\n  15 % + 15 % directly in the root is a UBO at 30 %.\n- **Multiple controlled branches sum.** A controls X and Y; X holds\n  30 %, Y holds 40 % of root → A's `effective_share_percent = 70`\n  (each branch is independently a control link, and the root-edge\n  shares add up).\n\n**Switzerland (CH) and Austria (AT):** `not_applicable` with\n`coverage.reason`; no ownership chain is walked for their companies yet.\n\n**Ireland (IE), Spain (ES), Poland (PL), Czechia (CZ), Belgium (BE), Latvia (LV), Denmark (DK) and Norway (NO):** always `not_applicable` with the country's reason in\n`coverage.reason`. Irish beneficial owners, for example, are kept in the\nRegister of Beneficial Ownership (RBO), closed to general public access since\nthe ruling of the Court of Justice of the European Union of 22 November 2022.\n\n**United Kingdom (GB):** the chain is read from the Companies House\nregisters of persons with significant control (PSC), not from cap tables.\n\n- Every PSC link is, by its legal definition, significant control: more\n  than 25 % of the shares or voting rights, the right to appoint or remove\n  the majority of the board, or significant influence or control. Every\n  natural person reached through such links is listed as a beneficial owner;\n  a corporate PSC registered in the UK is followed into its own register when\n  its company number matches a UK company we hold (exactly, never by name).\n- Companies House reports **bands, not percentages**: `share_percent` is\n  the lower bound of the share band (\"more than 25 %\" → 25, \"50–75 %\" → 50,\n  \"75–100 %\" → 75) and `null` when the person or entity holds no share band\n  (control through voting rights, board appointments or influence only).\n  `effective_share_percent` sums those lower bounds over the branches into\n  the root and is `0` when none carries a share band — so for GB it is a\n  lower bound derived from the bands, never an exact percentage: it can be\n  25 or below, and the person is still a beneficial owner. Read the band\n  itself in `share_band` (on each edge and each beneficial owner) and how the\n  person controls the root in the owner's `control_types` (`shares`,\n  `voting_rights`, `appoints_directors`, `significant_influence`).\n- Names are as registered; the honorific (Mr, Mrs, Ms, Dr, …) is in\n  `person.title` and not repeated in `person.full_name`.\n- `fetch_realtime=true` refreshes the root company from Companies House and\n  is billed at the realtime price; `freshness.last_checked_at` is that refresh\n  when the chain holds no other company, otherwise the newest PSC snapshot.\n- Persons carry `birth_year` and `birth_month` as published by Companies House;\n  `date_of_birth` is null because no full date is published. No address is published.\n- `partial` names what the chain could not show: organisations we cannot\n  follow (foreign, or a UK registration we do not hold), protected entries\n  whose details Companies House withholds, and \"a registrable person exists\n  but is not identified\" statements. A company exempt from keeping a PSC\n  register (shares on a regulated market) is `not_applicable`; one that\n  states nobody has significant control is `available` with no owners.\n\nDesigned for KYC workflows where the freshest possible chain matters.\n\nA response with `coverage.status` `not_filed` or `not_applicable` carries no\nownership data and costs no credits.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
         "operationId": "getCompanyUbo",
         "parameters": [
           {
@@ -18140,7 +18499,7 @@
             }
           },
           {
-            "description": "Company register court, not the insolvency court. German Registergericht or Austrian Firmenbuch court; repeated values are matched with OR. Select Swiss companies with canton, since their register office is cantonal. Does not apply to country=GB: a UK company's jurisdiction is returned as the event's court.",
+            "description": "Company register court, not the insolvency court. German Registergericht or Austrian Firmenbuch court; repeated values are matched with OR. Only the selected country's courts are accepted, so it applies to country=DE and AT; any other country is rejected with 422. Select Swiss companies with canton, since their register office is cantonal. A UK company's jurisdiction is returned as the event's court.",
             "in": "query",
             "name": "register_court",
             "required": false,
@@ -18156,7 +18515,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Company register court, not the insolvency court. German Registergericht or Austrian Firmenbuch court; repeated values are matched with OR. Select Swiss companies with canton, since their register office is cantonal. Does not apply to country=GB: a UK company's jurisdiction is returned as the event's court.",
+              "description": "Company register court, not the insolvency court. German Registergericht or Austrian Firmenbuch court; repeated values are matched with OR. Only the selected country's courts are accepted, so it applies to country=DE and AT; any other country is rejected with 422. Select Swiss companies with canton, since their register office is cantonal. A UK company's jurisdiction is returned as the event's court.",
               "title": "Register Court"
             }
           },
@@ -18243,7 +18602,7 @@
             }
           },
           {
-            "description": "Exclusive upper bound on the company's latest known revenue in euros.",
+            "description": "Inclusive upper bound on the company's latest known revenue in euros.",
             "in": "query",
             "name": "revenue_max",
             "required": false,
@@ -18257,7 +18616,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Exclusive upper bound on the company's latest known revenue in euros.",
+              "description": "Inclusive upper bound on the company's latest known revenue in euros.",
               "title": "Revenue Max"
             }
           }
@@ -18327,27 +18686,48 @@
           "422": {
             "content": {
               "application/problem+json": {
-                "example": {
-                  "detail": "limit: Input should be less than or equal to 50",
-                  "errors": [
-                    {
-                      "message": "Input should be less than or equal to 50",
-                      "param": "limit"
+                "examples": {
+                  "cursor_expired": {
+                    "value": {
+                      "detail": "Feed position is older than seven days. Restart with `since` within the last seven days.",
+                      "errors": [
+                        {
+                          "message": "Feed position is older than seven days. Restart with `since` within the last seven days.",
+                          "param": "cursor"
+                        }
+                      ],
+                      "instance": "/v1/feeds/insolvencies",
+                      "message": "Feed position is older than seven days. Restart with `since` within the last seven days.",
+                      "request_id": "req_01HXYZABC123DEF456GHI789J",
+                      "status": 422,
+                      "title": "Feed cursor expired.",
+                      "type": "https://api.firmendata.com/problems/cursor-expired"
                     }
-                  ],
-                  "instance": "/v1/companies/search",
-                  "message": "limit: Input should be less than or equal to 50",
-                  "request_id": "req_01HXYZABC123DEF456GHI789J",
-                  "status": 422,
-                  "title": "Request validation failed.",
-                  "type": "https://api.firmendata.com/problems/validation-error"
+                  },
+                  "validation_error": {
+                    "value": {
+                      "detail": "cursor is invalid: cursor is malformed.",
+                      "errors": [
+                        {
+                          "message": "cursor is invalid: cursor is malformed.",
+                          "param": "cursor"
+                        }
+                      ],
+                      "instance": "/v1/feeds/insolvencies",
+                      "message": "cursor is invalid: cursor is malformed.",
+                      "request_id": "req_01HXYZABC123DEF456GHI789J",
+                      "status": 422,
+                      "title": "Request validation failed.",
+                      "type": "https://api.firmendata.com/problems/validation-error"
+                    }
+                  }
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Request validation failed; see `errors[]` for per-field details."
+            "description": "Request validation failed (`validation-error`; see `errors[]`), or the feed position is older than seven days (`cursor-expired`: restart with a recent `since`)."
           },
           "429": {
             "content": {
@@ -18557,7 +18937,7 @@
             }
           },
           {
-            "description": "German Registergericht or Austrian Firmenbuch court; repeated values are matched with OR. Select Swiss companies with canton, since their register office is cantonal.",
+            "description": "German Registergericht or Austrian Firmenbuch court; repeated values are matched with OR. With country, only that country's courts are accepted (DE or AT). Select Swiss companies with canton, since their register office is cantonal.",
             "in": "query",
             "name": "register_court",
             "required": false,
@@ -18573,7 +18953,7 @@
                   "type": "null"
                 }
               ],
-              "description": "German Registergericht or Austrian Firmenbuch court; repeated values are matched with OR. Select Swiss companies with canton, since their register office is cantonal.",
+              "description": "German Registergericht or Austrian Firmenbuch court; repeated values are matched with OR. With country, only that country's courts are accepted (DE or AT). Select Swiss companies with canton, since their register office is cantonal.",
               "title": "Register Court"
             }
           },
@@ -18685,27 +19065,48 @@
           "422": {
             "content": {
               "application/problem+json": {
-                "example": {
-                  "detail": "limit: Input should be less than or equal to 50",
-                  "errors": [
-                    {
-                      "message": "Input should be less than or equal to 50",
-                      "param": "limit"
+                "examples": {
+                  "cursor_expired": {
+                    "value": {
+                      "detail": "Feed position is older than seven days. Restart with `since` within the last seven days.",
+                      "errors": [
+                        {
+                          "message": "Feed position is older than seven days. Restart with `since` within the last seven days.",
+                          "param": "cursor"
+                        }
+                      ],
+                      "instance": "/v1/feeds/insolvencies",
+                      "message": "Feed position is older than seven days. Restart with `since` within the last seven days.",
+                      "request_id": "req_01HXYZABC123DEF456GHI789J",
+                      "status": 422,
+                      "title": "Feed cursor expired.",
+                      "type": "https://api.firmendata.com/problems/cursor-expired"
                     }
-                  ],
-                  "instance": "/v1/companies/search",
-                  "message": "limit: Input should be less than or equal to 50",
-                  "request_id": "req_01HXYZABC123DEF456GHI789J",
-                  "status": 422,
-                  "title": "Request validation failed.",
-                  "type": "https://api.firmendata.com/problems/validation-error"
+                  },
+                  "validation_error": {
+                    "value": {
+                      "detail": "cursor is invalid: cursor is malformed.",
+                      "errors": [
+                        {
+                          "message": "cursor is invalid: cursor is malformed.",
+                          "param": "cursor"
+                        }
+                      ],
+                      "instance": "/v1/feeds/insolvencies",
+                      "message": "cursor is invalid: cursor is malformed.",
+                      "request_id": "req_01HXYZABC123DEF456GHI789J",
+                      "status": 422,
+                      "title": "Request validation failed.",
+                      "type": "https://api.firmendata.com/problems/validation-error"
+                    }
+                  }
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
               }
             },
-            "description": "Request validation failed; see `errors[]` for per-field details."
+            "description": "Request validation failed (`validation-error`; see `errors[]`), or the feed position is older than seven days (`cursor-expired`: restart with a recent `since`)."
           },
           "429": {
             "content": {
@@ -19028,14 +19429,21 @@
             }
           },
           {
-            "description": "Sort direction; applies only with `sort`.",
+            "description": "Sort direction; applies only with `sort`. Defaults to `desc`, except `asc` for `sort=name`, as in `/companies/search`.",
             "in": "query",
             "name": "sort_direction",
             "required": false,
             "schema": {
-              "$ref": "#/components/schemas/SortDirection",
-              "default": "desc",
-              "description": "Sort direction; applies only with `sort`."
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SortDirection"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Sort direction; applies only with `sort`. Defaults to `desc`, except `asc` for `sort=name`, as in `/companies/search`.",
+              "title": "Sort Direction"
             }
           }
         ],
@@ -19520,7 +19928,7 @@
         ]
       },
       "post": {
-        "description": "Create a webhook, email, or async (poll-only) subscription for a single\ncompany. German (DE) companies support every `subscription_type`;\ncompanies of the other countries support the types their register has data\nfor (a 422 names the reason otherwise):\n\n| type | DE | CH | AT | GB | IE | ES | PL | CZ | BE | LV | DK |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n| `details` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |\n| `history` | ✓ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ |\n| `shareholders` | ✓ | ✓ GmbH / Sàrl / Sagl | – | – ² | – | – | – | – | – | – | – |\n| `ubo` | ✓ | – | – | ✓ PSC | – | – | – | – | – | – | – |\n| `doc_*` | ✓ | – | – | – | – | – | – | – | – | – | – |\n\n¹ Outside Germany `history` carries the legal-status timeline (insolvency,\nliquidation, dissolution); fires when a new legal-status event appears.\n² UK owners are the persons with significant control: subscribe to `ubo`.\n\nWhat counts as a change, by country:\n\n* **DE** — a newer Handelsregister entry / document publish date; every\n  check reads the register live.\n* **Every country except DE and GB** (AT, CH, …) — a newer last register entry\n  (for example a Firmenbuch entry or a Swiss Official Gazette of Commerce\n  publication) in the register data firmendata keeps current; Swiss\n  `shareholders` fires on a newer replayed publication. No live fetch:\n  `freshness` shows when the data was last loaded.\n* **GB** — every check re-reads the company from Companies House.\n  `details` fires on a newer Companies House filing (any category:\n  officers, address, name, PSC, accounts, confirmation statement,\n  Gazette notices); `ubo` on a newer PSC notification or cessation\n  anywhere in the UK ownership chain.\n\n`publish_date` is a date: several changes on one day are one\nnotification.\n\n## Async (poll-only) subscriptions\n\nPass `\"notification_type\": null` (and omit both `webhook_url` and\n`recipient_email`) to create a poll-only subscription. firmendata\nperforms the same change detection as for webhook/email, but instead of\ncalling out to your infrastructure on each change it records the\nrendered payload as a `subscription_event`. Retrieve change events\nafterwards via `GET /v1/subscriptions/{subscription_id}/events`,\nwhere `subscription_id` is the value returned in this response (the\n\"job id\" the response carries). `webhook_secret` is `null` for async\nsubscriptions — there is no outbound HTTP to sign.\n\n## Webhook signature verification\n\nfirmendata signs **every** outgoing webhook request with HMAC-SHA256\nso receivers can verify the request actually came from firmendata.\nVerify on every incoming POST:\n\n* `X-Firmendata-Signature: sha256=<hex>` — HMAC-SHA256 of\n  `f\"{X-Firmendata-Timestamp}.{raw_body}\"` keyed by the\n  `webhook_secret` returned in this response. Use a constant-time\n  comparison.\n* `X-Firmendata-Timestamp: <unix-seconds>` — reject values older than\n  5 minutes to defeat replay attacks.\n* `X-Firmendata-Delivery-Id: <uuid>` — idempotency key; safe to dedupe\n  on. firmendata may re-POST the same delivery id after a transient\n  receiver error.\n* `X-Firmendata-Event-Type: <subscription_type>.updated` — e.g.\n  `details.updated`, `doc_articles_of_association.updated`.\n\nThe response carries a one-time **`webhook_secret`**. Store it now —\nit is **not** recoverable later. To rotate, delete the subscription\nand re-create it.\n\n## Defaults\n\n* `mode` → `recurring` — see `mode` for the `one_time` alternative.\n* `notification_type` → `null` (async, poll-only) — see `notification_type` for the `webhook` / `email` alternatives.\n* `cadence` → `daily`.\n* `language` → `en` (affects email rendering only).\n\n## Email-mode rendering\n\nWhen `notification_type=email`, the recipient's inbox shows:\n\n* **Body table** with the company name, company id (`eu_id`),\n  notification type, publish date, and — for `doc_*` subscriptions —\n  the document type and file id. No authenticated `/v1/...` API URLs\n  are rendered (email recipients carry no bearer token); a single\n  public **\"View company on FirmenData\"** button links to\n  `https://firmendata.com/{language}/company/{eu_id}`.\n* **PDF attachment** (only for `doc_*` subscriptions) — the actual\n  register document (Articles of Association / Anmeldung /\n  Musterprotokoll / Liste der Gesellschafter) attached as a\n  `application/pdf` MIME part. Recipients can save / forward / parse\n  the file straight from their inbox.\n\nParsed-data subscriptions (`details`, `history`, `shareholders`,\n`ubo`) deliver the body table only — the structured JSON itself\nremains accessible via the v1 API for authenticated clients, and\nthe email recipient gets a human summary.\n\n## Cadence semantics\n\n`cadence` controls how often you wish to receive notifications. A\nnotification is only delivered when there is an actual change since\nthe previous successful delivery — no update means no notification.\n`immediately` delivers an update as soon as it is detected, with a\nservice-level objective of within 1 hour of publication.\n`daily` / `weekly` / `monthly` batch the check at the named cadence.\n\nFor `recurring` subscriptions, the **first** delivery is a snapshot\nof the current state; after that, deliveries only fire on actual\nupdates.\n\nFor `one_time` subscriptions, `cadence` is the retry spacing while\nwe wait for the data to become available; the subscription stops on\nthe first successful delivery.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
+        "description": "Create a webhook, email, or async (poll-only) subscription for a single\ncompany. German (DE) companies support every `subscription_type`;\ncompanies of the other countries support the types their register has data\nfor (a 422 names the reason otherwise):\n\n| type | DE | CH | AT | GB | IE | ES | PL | CZ | BE | LV | DK | NO |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n| `details` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |\n| `history` | ✓ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ | ✓ ¹ |\n| `shareholders` | ✓ | ✓ GmbH / Sàrl / Sagl | – | – ² | – | – | – | – | – | – | – | – |\n| `ubo` | ✓ | – | – | ✓ PSC | – | – | – | – | – | – | – | – |\n| `doc_*` | ✓ | – | – | – | – | – | – | – | – | – | – | – |\n\n¹ Outside Germany `history` carries the legal-status timeline (insolvency,\nliquidation, dissolution); fires when a new legal-status event appears.\n² UK owners are the persons with significant control: subscribe to `ubo`.\n\nWhat counts as a change, by country:\n\n* **DE** — a newer Handelsregister entry / document publish date; every\n  check reads the register live.\n* **Every country except DE and GB** (AT, CH, …) — a newer last register entry\n  (for example a Firmenbuch entry or a Swiss Official Gazette of Commerce\n  publication) in the register data firmendata keeps current; Swiss\n  `shareholders` fires on a newer replayed publication. No live fetch:\n  `freshness` shows when the data was last loaded.\n* **GB** — every check re-reads the company from Companies House.\n  `details` fires on a newer Companies House filing (any category:\n  officers, address, name, PSC, accounts, confirmation statement,\n  Gazette notices); `ubo` on a newer PSC notification or cessation\n  anywhere in the UK ownership chain.\n\n`publish_date` is a date: several changes on one day are one\nnotification.\n\n## Async (poll-only) subscriptions\n\nPass `\"notification_type\": null` (and omit both `webhook_url` and\n`recipient_email`) to create a poll-only subscription. firmendata\nperforms the same change detection as for webhook/email, but instead of\ncalling out to your infrastructure on each change it records the\nrendered payload as a `subscription_event`. Retrieve change events\nafterwards via `GET /v1/subscriptions/{subscription_id}/events`,\nwhere `subscription_id` is the value returned in this response (the\n\"job id\" the response carries). `webhook_secret` is `null` for async\nsubscriptions — there is no outbound HTTP to sign.\n\n## Webhook signature verification\n\nfirmendata signs **every** outgoing webhook request with HMAC-SHA256\nso receivers can verify the request actually came from firmendata.\nVerify on every incoming POST:\n\n* `X-Firmendata-Signature: sha256=<hex>` — HMAC-SHA256 of\n  `f\"{X-Firmendata-Timestamp}.{raw_body}\"` keyed by the\n  `webhook_secret` returned in this response. Use a constant-time\n  comparison.\n* `X-Firmendata-Timestamp: <unix-seconds>` — reject values older than\n  5 minutes to defeat replay attacks.\n* `X-Firmendata-Delivery-Id: <uuid>` — idempotency key; safe to dedupe\n  on. firmendata may re-POST the same delivery id after a transient\n  receiver error.\n* `X-Firmendata-Event-Type: <subscription_type>.updated` — e.g.\n  `details.updated`, `doc_articles_of_association.updated`.\n\nThe response carries a one-time **`webhook_secret`**. Store it now —\nit is **not** recoverable later. To rotate, delete the subscription\nand re-create it.\n\n## Defaults\n\n* `mode` → `recurring` — see `mode` for the `one_time` alternative.\n* `notification_type` → `null` (async, poll-only) — see `notification_type` for the `webhook` / `email` alternatives.\n* `cadence` → `daily`.\n* `language` → `en` (affects email rendering only).\n\n## Email-mode rendering\n\nWhen `notification_type=email`, the recipient's inbox shows:\n\n* **Body table** with the company name, company id (`eu_id`),\n  notification type, publish date, and — for `doc_*` subscriptions —\n  the document type and file id. No authenticated `/v1/...` API URLs\n  are rendered (email recipients carry no bearer token); a single\n  public **\"View company on FirmenData\"** button links to\n  `https://firmendata.com/{language}/company/{eu_id}`.\n* **PDF attachment** (only for `doc_*` subscriptions) — the actual\n  register document (Articles of Association / Anmeldung /\n  Musterprotokoll / Liste der Gesellschafter) attached as a\n  `application/pdf` MIME part. Recipients can save / forward / parse\n  the file straight from their inbox.\n\nParsed-data subscriptions (`details`, `history`, `shareholders`,\n`ubo`) deliver the body table only — the structured JSON itself\nremains accessible via the v1 API for authenticated clients, and\nthe email recipient gets a human summary.\n\n## Cadence semantics\n\n`cadence` controls how often you wish to receive notifications. A\nnotification is only delivered when there is an actual change since\nthe previous successful delivery — no update means no notification.\n`immediately` delivers an update as soon as it is detected, with a\nservice-level objective of within 1 hour of publication.\n`daily` / `weekly` / `monthly` batch the check at the named cadence.\n\nFor `recurring` subscriptions, the **first** delivery is a snapshot\nof the current state; after that, deliveries only fire on actual\nupdates.\n\nFor `one_time` subscriptions, `cadence` is the retry spacing while\nwe wait for the data to become available; the subscription stops on\nthe first successful delivery.\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
         "operationId": "createSubscription",
         "requestBody": {
           "content": {
@@ -20171,7 +20579,7 @@
     },
     "/v1/subscriptions/test": {
       "post": {
-        "description": "Send one **real** sample notification — webhook **or** email — using\nthe same rendering, signing, and delivery path as production. **No\nsubscription is created**, nothing is stored and no data is fetched.\nSafe and cheap to call repeatedly from your CI / integration tests.\n\nPick the transport via `notification_type`:\n\n* **`webhook`** — POSTs a signed JSON body to `webhook_url`. The\n  request is always signed with the documented public test secret\n  `firmendata_test_secret_do_not_use_in_production`. The HMAC recipe\n  is identical to production, so any verification code that matches\n  with this constant will also match a real per-subscription secret.\n  Hard-code it in your unit tests; never reuse it for real\n  subscriptions.\n* **`email`** — composes the bilingual change-notification email\n  (subject + HTML body) and sends it to `recipient_email`. Subject\n  is prefixed with `[TEST]`; the body carries an explicit \"this is a\n  test\" banner so a human reading the inbox can't mistake it for a\n  live update. For `doc_*` subscription types the response also\n  attaches a tiny on-the-fly **sample PDF** so the customer's\n  attachment handling (parse Content-Type, save to disk,\n  forward to S3, …) can be exercised end to end. In production the\n  attachment is the real register PDF.\n\nNo retries — this is a fail-fast probe. The receiver's status, error\ndetail, and the exact bytes / headers / subject / body firmendata\nsent are all returned, so you can diff them against your verification\nroutine offline if your endpoint isn't yet live.\n\n`subscription_type` controls the payload shape, summary copy, and —\nfor `doc_*` types — the embedded download URL / file metadata block,\nidentical to what a real notification carries. `eu_id` is embedded in\nthe payload but does **not** need to be known to firmendata.\n\n## Webhook payload faithfulness\n\nTop-level `publish_date` and `links` are present on every delivery.\nThe per-type `data` block matches a production change delivery for\nthe same `subscription_type`:\n\n* Parsed-data types (`details`, `history`, `shareholders`, `ubo`)\n  deliver the **same response shape as the corresponding\n  `GET /v1/companies/{eu_id}[/...]` endpoint**. When the\n  `eu_id` you pass is known to firmendata the test endpoint embeds the\n  real current data; when it does not, `data` is a sparse placeholder\n  containing only `{eu_id}` — the field set is what varies, the schema\n  does not.\n* `doc_*` types deliver `{url, expires_at, file_id, file_type,\n  fetched_at}` directly under `data`. In test mode the `url` points at\n  the v1 documents endpoint (clearly identifiable as a test artifact);\n  in production it is a 7-day presigned URL to the real document.\n\nThe only top-level difference between test and production is an extra\n`_meta: {\"test\": true}` key — receivers that ignore unknown top-level\nkeys (recommended) need no test branch at all. The `subscription_id`\nis a freshly-minted UUID, not a real id; treat it as opaque.\n\n## Integration-test scenarios\n\nWebhook only — pick via `delivery_scenario`:\n\n* `success` (default) — single signed POST. Receiver should return 2xx.\n* `retry_delivery` — two POSTs back-to-back with byte-identical body,\n  signature, timestamp, and `X-Firmendata-Delivery-Id`. Mirrors how\n  production retries look after a 5xx so you can verify your\n  idempotent dedupe.\n* `bad_signature` — single POST signed with a wrong secret. Your\n  endpoint SHOULD reject with 4xx; that is the test passing.\n* `stale_timestamp` — single POST whose `X-Firmendata-Timestamp` is\n  10 minutes in the past. Your endpoint SHOULD reject with 4xx; that\n  is the test passing.\n\nPer-attempt detail (status, signature, timestamp, response excerpt)\nis returned in `attempts[]` regardless of scenario.\n\n## Sample receiver\n\nA minimal listener that verifies the signature and prints the body —\ndrop into your test harness, point your `webhook_url` at it, and call\nthis endpoint to drive it.\n\n### Python (Flask)\n\n```python\n# pip install flask\nimport hashlib\nimport hmac\nimport json\nfrom flask import Flask, abort, request\n\nWEBHOOK_SECRET = \"firmendata_test_secret_do_not_use_in_production\"\nMAX_TIMESTAMP_SKEW_SECONDS = 5 * 60\n\napp = Flask(__name__)\n\n\n@app.post(\"/firmendata/webhook\")\ndef receive_webhook():\n    raw = request.get_data()\n    sig = request.headers.get(\"X-Firmendata-Signature\", \"\")\n    ts = request.headers.get(\"X-Firmendata-Timestamp\", \"\")\n\n    expected = \"sha256=\" + hmac.new(\n        WEBHOOK_SECRET.encode(),\n        f\"{ts}.\".encode() + raw,\n        hashlib.sha256,\n    ).hexdigest()\n    if not hmac.compare_digest(sig, expected):\n        abort(401)\n\n    # Replay protection — reject anything older than 5 minutes.\n    import time\n    if abs(int(time.time()) - int(ts or 0)) > MAX_TIMESTAMP_SKEW_SECONDS:\n        abort(401)\n\n    payload = json.loads(raw)\n    print(\n        f\"[{payload['event_type']}] eu_id={payload['eu_id']} \"\n        f\"delivery_id={request.headers['X-Firmendata-Delivery-Id']}\"\n    )\n    print(json.dumps(payload, indent=2))\n    return (\"\", 200)\n\n\nif __name__ == \"__main__\":\n    app.run(port=8080)\n```\n\n### Node.js (Express)\n\n```js\n// npm install express\nimport crypto from \"node:crypto\";\nimport express from \"express\";\n\nconst WEBHOOK_SECRET = \"firmendata_test_secret_do_not_use_in_production\";\nconst MAX_TIMESTAMP_SKEW_SECONDS = 5 * 60;\n\nconst app = express();\n\napp.post(\n  \"/firmendata/webhook\",\n  express.raw({ type: \"application/json\" }),\n  (req, res) => {\n    const sig = req.header(\"X-Firmendata-Signature\") ?? \"\";\n    const ts = req.header(\"X-Firmendata-Timestamp\") ?? \"\";\n\n    const expected =\n      \"sha256=\" +\n      crypto\n        .createHmac(\"sha256\", WEBHOOK_SECRET)\n        .update(`${ts}.${req.body.toString()}`)\n        .digest(\"hex\");\n    const sigBuf = Buffer.from(sig);\n    const expBuf = Buffer.from(expected);\n    if (\n      sigBuf.length !== expBuf.length ||\n      !crypto.timingSafeEqual(sigBuf, expBuf)\n    ) {\n      return res.status(401).end();\n    }\n\n    if (Math.abs(Math.floor(Date.now() / 1000) - Number(ts || 0)) >\n        MAX_TIMESTAMP_SKEW_SECONDS) {\n      return res.status(401).end();\n    }\n\n    const payload = JSON.parse(req.body.toString());\n    console.log(\n      `[${payload.event_type}] eu_id=${payload.eu_id} ` +\n        `delivery_id=${req.header(\"X-Firmendata-Delivery-Id\")}`\n    );\n    console.log(JSON.stringify(payload, null, 2));\n    res.status(200).end();\n  }\n);\n\napp.listen(8080);\n```\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
+        "description": "Send one **real** sample notification — webhook **or** email — using\nthe same rendering, signing, and delivery path as production. **No\nsubscription is created** and nothing is stored. Free, so safe to call\nrepeatedly from your CI / integration tests.\n\nPick the transport via `notification_type`:\n\n* **`webhook`** — POSTs a signed JSON body to `webhook_url`. The\n  request is always signed with the documented public test secret\n  `firmendata_test_secret_do_not_use_in_production`. The HMAC recipe\n  is identical to production, so any verification code that matches\n  with this constant will also match a real per-subscription secret.\n  Hard-code it in your unit tests; never reuse it for real\n  subscriptions.\n* **`email`** — composes the bilingual change-notification email\n  (subject + HTML body) and sends it to `recipient_email`. Subject\n  is prefixed with `[TEST]`; the body carries an explicit \"this is a\n  test\" banner so a human reading the inbox can't mistake it for a\n  live update. At most 20 test emails per account and UTC day (`429`\n  after that). For `doc_*` subscription types the response also\n  attaches a tiny on-the-fly **sample PDF** so the customer's\n  attachment handling (parse Content-Type, save to disk,\n  forward to S3, …) can be exercised end to end. In production the\n  attachment is the real register PDF.\n\nNo retries — this is a fail-fast probe. The receiver's status, error\ndetail, and the exact bytes / headers / subject / body firmendata\nsent are all returned, so you can diff them against your verification\nroutine offline if your endpoint isn't yet live.\n\n`subscription_type` controls the payload shape, summary copy, and —\nfor `doc_*` types — the embedded download URL / file metadata block,\nidentical to what a real notification carries. `eu_id` is embedded in\nthe payload but does **not** need to be known to firmendata.\n\n## Webhook payload faithfulness\n\nTop-level `publish_date` and `links` are present on every delivery.\nThe per-type `data` block matches a production change delivery for\nthe same `subscription_type`:\n\n* Parsed-data types (`details`, `history`, `shareholders`, `ubo`)\n  deliver the **same response shape as the corresponding\n  `GET /v1/companies/{eu_id}[/...]` endpoint**. When you already hold a\n  subscription of the same `subscription_type` for that `eu_id`, the test\n  embeds the company's real current data; otherwise `data` is a sparse\n  placeholder containing only `{eu_id}` (the test is free, so it never\n  hands out data you have not paid for) — the field set is what varies,\n  the schema does not.\n* `doc_*` types deliver `{url, expires_at, file_id, file_type,\n  fetched_at}` directly under `data`. In test mode the `url` points at\n  the v1 documents endpoint (clearly identifiable as a test artifact);\n  in production it is a 7-day presigned URL to the real document.\n\nThe only top-level difference between test and production is an extra\n`_meta: {\"test\": true}` key — receivers that ignore unknown top-level\nkeys (recommended) need no test branch at all. The `subscription_id`\nis a freshly-minted UUID, not a real id; treat it as opaque.\n\n## Integration-test scenarios\n\nWebhook only — pick via `delivery_scenario`:\n\n* `success` (default) — single signed POST. Receiver should return 2xx.\n* `retry_delivery` — two POSTs back-to-back with byte-identical body,\n  signature, timestamp, and `X-Firmendata-Delivery-Id`. Mirrors how\n  production retries look after a 5xx so you can verify your\n  idempotent dedupe.\n* `bad_signature` — single POST signed with a wrong secret. Your\n  endpoint SHOULD reject with 4xx; that is the test passing.\n* `stale_timestamp` — single POST whose `X-Firmendata-Timestamp` is\n  10 minutes in the past. Your endpoint SHOULD reject with 4xx; that\n  is the test passing.\n\nPer-attempt detail (status, signature, timestamp, response excerpt)\nis returned in `attempts[]` regardless of scenario.\n\n## Sample receiver\n\nA minimal listener that verifies the signature and prints the body —\ndrop into your test harness, point your `webhook_url` at it, and call\nthis endpoint to drive it.\n\n### Python (Flask)\n\n```python\n# pip install flask\nimport hashlib\nimport hmac\nimport json\nfrom flask import Flask, abort, request\n\nWEBHOOK_SECRET = \"firmendata_test_secret_do_not_use_in_production\"\nMAX_TIMESTAMP_SKEW_SECONDS = 5 * 60\n\napp = Flask(__name__)\n\n\n@app.post(\"/firmendata/webhook\")\ndef receive_webhook():\n    raw = request.get_data()\n    sig = request.headers.get(\"X-Firmendata-Signature\", \"\")\n    ts = request.headers.get(\"X-Firmendata-Timestamp\", \"\")\n\n    expected = \"sha256=\" + hmac.new(\n        WEBHOOK_SECRET.encode(),\n        f\"{ts}.\".encode() + raw,\n        hashlib.sha256,\n    ).hexdigest()\n    if not hmac.compare_digest(sig, expected):\n        abort(401)\n\n    # Replay protection — reject anything older than 5 minutes.\n    import time\n    if abs(int(time.time()) - int(ts or 0)) > MAX_TIMESTAMP_SKEW_SECONDS:\n        abort(401)\n\n    payload = json.loads(raw)\n    print(\n        f\"[{payload['event_type']}] eu_id={payload['eu_id']} \"\n        f\"delivery_id={request.headers['X-Firmendata-Delivery-Id']}\"\n    )\n    print(json.dumps(payload, indent=2))\n    return (\"\", 200)\n\n\nif __name__ == \"__main__\":\n    app.run(port=8080)\n```\n\n### Node.js (Express)\n\n```js\n// npm install express\nimport crypto from \"node:crypto\";\nimport express from \"express\";\n\nconst WEBHOOK_SECRET = \"firmendata_test_secret_do_not_use_in_production\";\nconst MAX_TIMESTAMP_SKEW_SECONDS = 5 * 60;\n\nconst app = express();\n\napp.post(\n  \"/firmendata/webhook\",\n  express.raw({ type: \"application/json\" }),\n  (req, res) => {\n    const sig = req.header(\"X-Firmendata-Signature\") ?? \"\";\n    const ts = req.header(\"X-Firmendata-Timestamp\") ?? \"\";\n\n    const expected =\n      \"sha256=\" +\n      crypto\n        .createHmac(\"sha256\", WEBHOOK_SECRET)\n        .update(`${ts}.${req.body.toString()}`)\n        .digest(\"hex\");\n    const sigBuf = Buffer.from(sig);\n    const expBuf = Buffer.from(expected);\n    if (\n      sigBuf.length !== expBuf.length ||\n      !crypto.timingSafeEqual(sigBuf, expBuf)\n    ) {\n      return res.status(401).end();\n    }\n\n    if (Math.abs(Math.floor(Date.now() / 1000) - Number(ts || 0)) >\n        MAX_TIMESTAMP_SKEW_SECONDS) {\n      return res.status(401).end();\n    }\n\n    const payload = JSON.parse(req.body.toString());\n    console.log(\n      `[${payload.event_type}] eu_id=${payload.eu_id} ` +\n        `delivery_id=${req.header(\"X-Firmendata-Delivery-Id\")}`\n    );\n    console.log(JSON.stringify(payload, null, 2));\n    res.status(200).end();\n  }\n);\n\napp.listen(8080);\n```\n\n\n## Pricing\n\nSee the [pricing page](https://firmendata.com/en/plans) for this endpoint's credit cost.",
         "operationId": "testDelivery",
         "requestBody": {
           "content": {
@@ -20221,6 +20629,25 @@
               }
             },
             "description": "Missing, invalid, revoked, or expired bearer token."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "example": {
+                  "detail": "No company with id DEF1103R.HRB999999B.",
+                  "instance": "/v1/companies/DEF1103R.HRB999999B",
+                  "message": "No company with id DEF1103R.HRB999999B.",
+                  "request_id": "req_01HXYZABC123DEF456GHI789J",
+                  "status": 404,
+                  "title": "Resource not found.",
+                  "type": "https://api.firmendata.com/problems/not-found"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "The requested resource does not exist."
           },
           "422": {
             "content": {
