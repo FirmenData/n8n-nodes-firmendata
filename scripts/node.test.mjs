@@ -640,8 +640,9 @@ test('ambiguous company IDs retain the API message and candidates in n8n default
     .content['application/problem+json'].examples.ambiguous_company_id.value;
   const server = async () => { throw { message: 'Request failed with status code 409',
     response: { status: 409, data: problem }, isAxiosError: true }; };
-  for (const operation of ['get', 'financials', 'history', 'shareholders', 'ubo', 'listDocuments', 'downloadDocument']) {
-    const parameters = { operation, euId: 'DER2707.HRB3910' };
+  for (const operation of ['get', 'financials', 'history', 'shareholders', 'ubo', 'listDocuments', 'downloadDocument',
+    'downloadAnnualAccounts']) {
+    const parameters = { operation, euId: 'DER2707.HRB3910', annualAccountsFileId: 'file_1' };
     await assert.rejects(request(parameters, server, {}), (error) => {
       assert.ok(error instanceof NodeApiError);
       assert.equal(error.httpCode, '409');
@@ -767,5 +768,207 @@ test('labels that title-case would garble are shown in English; values stay offi
     for (const { name } of options) {
       assert.ok(!/(^|[\s(/])[\u0100-\u024f][A-Z\u00c0-\u00de]\p{Ll}/u.test(name), name);
     }
+  }
+});
+
+test('Download Annual Accounts requests the file by Company ID and file ID, both encoded', async () => {
+  const fileId = field('annualAccountsFileId', { operation: 'downloadAnnualAccounts' });
+  assert.equal(fileId.required, true);
+  assert.equal(fileId.type, 'string');
+  assert.match(fileId.description, /Get Financials/);
+  assert.match(fileId.description, /attachment\.file_id/);
+  assert.match(fileId.description, /downloadable/);
+  assert.ok(properties.find((p) => p.name === 'euId').displayOptions.show.operation.includes('downloadAnnualAccounts'));
+  assert.ok(contract.paths['/v1/companies/{eu_id}/financials/documents/{file_id}/download'].get);
+  const response = {
+    object: 'financial_document_download', eu_id: 'ATBRA.034170-000', file_id: 'file_7',
+    file_name: 'Jahresabschluss 2024.xml', content_type: 'application/xml',
+    download_url: 'https://files.example.test/ja.xml', download_url_expires_at: '2026-12-11T00:00:00Z',
+  };
+  for (const version of [1, 2]) {
+    const http = mock.fn(async () => response);
+    assert.deepEqual(await request({ version, operation: 'downloadAnnualAccounts', euId: 'AT/x ?#',
+      annualAccountsFileId: 'file_7' }, http, { itemIndex: 3 }), [{ json: response, pairedItem: { item: 3 } }]);
+    assert.deepEqual(http.mock.calls[0].arguments[0], {
+      method: 'GET',
+      url: 'https://api.firmendata.com/v1/companies/AT%2Fx%20%3F%23/financials/documents/file_7/download',
+      qs: {},
+    });
+  }
+  const http = mock.fn(async () => response);
+  await request({ operation: 'downloadAnnualAccounts', euId: 'DE1', annualAccountsFileId: 'file/1?' }, http);
+  assert.equal(new URL(http.mock.calls[0].arguments[0].url).pathname,
+    '/v1/companies/DE1/financials/documents/file%2F1%3F/download');
+});
+
+test('Download Annual Accounts Download File returns binary data named and typed from the response', async () => {
+  const response = {
+    file_name: 'Jahresabschluss 2024.html', content_type: 'text/html',
+    download_url: 'https://files.example.test/signed.html?signature=abc',
+  };
+  for (const [version, headers, mime] of [[2, {}, 'text/html'], [1, { 'content-type': 'application/xhtml+xml' }, 'application/xhtml+xml']]) {
+    const bytes = Buffer.from('<html></html>');
+    const httpRequest = mock.fn(async () => ({ body: bytes, headers }));
+    const prepareBinaryData = mock.fn(async (data, fileName, mimeType) => ({ fileName, mimeType }));
+    const [item] = await request({ version, operation: 'downloadAnnualAccounts', euId: 'DE1',
+      annualAccountsFileId: 'file_1', options: { downloadFile: true } }, async () => response,
+    { helpers: { httpRequest, prepareBinaryData } });
+    assert.deepEqual(httpRequest.mock.calls[0].arguments[0], {
+      method: 'GET', url: response.download_url, encoding: 'arraybuffer', returnFullResponse: true,
+    });
+    assert.deepEqual(prepareBinaryData.mock.calls[0].arguments, [bytes, response.file_name, mime]);
+    assert.deepEqual(item.json, response);
+    assert.deepEqual(item.binary, { data: { fileName: response.file_name, mimeType: mime } });
+  }
+  const httpRequest = mock.fn();
+  for (const parameters of [{}, { options: { downloadFile: false } }, { version: 1 }]) {
+    await request({ operation: 'downloadAnnualAccounts', euId: 'DE1', annualAccountsFileId: 'file_1', ...parameters },
+      async () => response, { helpers: { httpRequest } });
+  }
+  assert.equal(httpRequest.mock.callCount(), 0);
+  const options = field('options', { operation: 'downloadAnnualAccounts', version: 1 });
+  assert.equal(options, field('options', { operation: 'downloadAnnualAccounts' }));
+  assert.deepEqual(options.options.map((o) => o.name), ['downloadFile']);
+  assert.match(options.options[0].description, /1 day/);
+});
+
+test('Account → Get Credit Balance is a free GET of the balance as one paired item', async () => {
+  const resource = properties.find((p) => p.name === 'resource');
+  assert.deepEqual(resource.options.map((o) => o.value), ['account', 'company', 'list']);
+  assert.equal(resource.default, 'company');
+  const balance = { object: 'credit_balance', balance: 800, purchased: 0, free_monthly: 800,
+    free_monthly_allowance: 800, spent_last_7_days: 0 };
+  for (const version of [1, 2]) {
+    const http = mock.fn(async () => balance);
+    assert.deepEqual(await request({ version, resource: 'account', operation: 'getCreditBalance' }, http, { itemIndex: 1 }),
+      [{ json: balance, pairedItem: { item: 1 } }]);
+    assert.deepEqual(http.mock.calls[0].arguments[0],
+      { method: 'GET', url: 'https://api.firmendata.com/v1/account/credits', qs: {} });
+  }
+  assert.ok(contract.paths['/v1/account/credits'].get);
+});
+
+test('every company operation states its credit cost, matching the backend price list', () => {
+  // Normal and live prices (backend/server/v1/rate_limit/costs.py).
+  const costs = {
+    autocomplete: /costs 0 credits unless live/, search: /costs 1 credit per page/,
+    get: /costs 1 credit \(10 with live fetching\)/, history: /costs 1 credit \(10 with live fetching\)/,
+    financials: /costs 5 credits \(20 with live fetching\)/, shareholders: /costs 10 credits \(20 with live fetching\)/,
+    ubo: /costs 20 credits \(50 with live fetching\)/, listDocuments: /costs 5 credits, Germany only/,
+    downloadDocument: /German register document; costs 60 credits \(70 with live fetching\)/,
+    downloadAnnualAccounts: /costs 10 credits, downloading the same file again is free/,
+  };
+  assert.deepEqual(operations.map((o) => o.value).sort(), Object.keys(costs).sort());
+  for (const operation of operations) {
+    assert.match(operation.description, costs[operation.value]);
+    assert.ok(!operation.description.endsWith('.'), operation.value);
+  }
+  assert.match(credential.properties[0].description, /800 free credits every month/);
+  assert.doesNotMatch(credential.properties[0].description, /100 credits|1,000/);
+  assert.match(option('options', 'downloadFile', { operation: 'downloadDocument' }).description, /1 day/);
+  assert.doesNotMatch(option('options', 'downloadFile', { operation: 'downloadDocument' }).description, /15 minutes/);
+});
+
+test('Company Name describes word matching; Company Name Match keeps its saved default and names the API default', () => {
+  for (const list of [filters, filtersV2]) {
+    const name = list.find((p) => p.name === 'companyName');
+    assert.match(name.description, /matched by words/i);
+    assert.match(name.description, /Legal forms are ignored/);
+    assert.doesNotMatch(name.description, /prefix/i);
+    const match = list.find((p) => p.name === 'companyNameMatch');
+    assert.equal(match.default, 'prefix');
+    assert.match(match.description, /Words \(the API default when this filter is not added\)/);
+  }
+  assert.match(field('searchQuery', { operation: 'search' }).description, /at least 3 characters/);
+  assert.equal(properties.find((p) => p.name === 'euId').placeholder, 'DEF1103R.HRB279792B');
+  // Year 0 means all years, so its minimum stays 0.
+  assert.equal(option('options', 'year', { operation: 'financials' }).typeOptions.minValue, 0);
+  const hint = field('returnAll', { operation: 'search' }).hint;
+  assert.match(hint, /100 requests a minute/);
+  assert.ok(hint.length <= 120, 'scanner hint-max-length');
+});
+
+/** Run `promise` with mocked timers, firing each timer as soon as it is set. */
+async function withFakeTimers(start) {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+  try {
+    let done = false;
+    const promise = start();
+    promise.then(() => { done = true; }, () => { done = true; });
+    while (!done) {
+      await new Promise((resolve) => setImmediate(resolve));
+      mock.timers.runAll();
+    }
+    return await promise;
+  } finally {
+    mock.timers.reset();
+  }
+}
+
+/**
+ * A 429 as n8n's helpers throw it. 'axios': the raw response error, with the
+ * Retry-After header. 'wrapped': the NodeApiError n8n's authenticated helper
+ * makes of it, which keeps the problem body (with the API's "Retry in Ns.")
+ * but not the headers.
+ */
+function rateLimited(retryAfter, shape = 'axios') {
+  const detail = retryAfter === undefined ? 'Rate limit exceeded'
+    : `Rate limit exceeded: more than 100 requests per 1 minute. Retry in ${retryAfter}s.`;
+  const problem = { type: 'https://api.firmendata.com/problems/rate-limit-exceeded', status: 429,
+    detail: shape === 'axios' ? 'Rate limit exceeded' : detail, message: 'Rate limit exceeded' };
+  const headers = retryAfter === undefined ? {} : { 'retry-after': String(retryAfter) };
+  const raw = { message: 'Request failed with status code 429', response: { status: 429, data: problem, headers },
+    isAxiosError: true };
+  if (shape === 'axios') return raw;
+  const error = new NodeApiError({ name: 'FirmenData', type: 'firmenData', typeVersion: 2 },
+    Object.assign(new Error(raw.message), raw));
+  assert.equal(error.httpCode, '429');
+  return error;
+}
+
+test('Search waits Retry-After on 429 and retries the same cursor, keeping every page', async () => {
+  for (const shape of ['axios', 'wrapped']) {
+    const calls = [];
+    let failures = 2;
+    const server = async ({ qs }) => {
+      calls.push({ cursor: qs.cursor, at: Date.now() });
+      if (qs.cursor === 'page-1' && failures-- > 0) throw rateLimited(3, shape);
+      return qs.cursor
+        ? { data: [{ eu_id: 'DE2' }], pagination: { has_more: false } }
+        : { data: [{ eu_id: 'DE1' }], pagination: { has_more: true, next_cursor: 'page-1' } };
+    };
+    const items = await withFakeTimers(() => request({ operation: 'search', returnAll: true }, server, {}));
+    assert.deepEqual(items.map((item) => item.json.eu_id), ['DE1', 'DE2']);
+    assert.deepEqual(calls.map((call) => call.cursor), [undefined, 'page-1', 'page-1', 'page-1']);
+    assert.deepEqual(calls.map((call) => call.at), [0, 0, 3000, 6000]);
+  }
+});
+
+test('Search 429 without Retry-After backs off 1, 2, 4, 8, 16 s and gives up after five retries', async () => {
+  const calls = [];
+  const server = async () => {
+    calls.push(Date.now());
+    throw rateLimited(undefined);
+  };
+  await assert.rejects(withFakeTimers(() => request({ operation: 'search' }, server, {})),
+    (error) => error instanceof NodeApiError && error.httpCode === '429');
+  assert.deepEqual(calls, [0, 1000, 3000, 7000, 15000, 31000]);
+  // A long Retry-After is capped at a minute.
+  const waits = [];
+  let first = true;
+  await withFakeTimers(() => request({ operation: 'search' }, async () => {
+    waits.push(Date.now());
+    if (first) { first = false; throw rateLimited(3600); }
+    return { data: [], pagination: { has_more: false } };
+  }, {}));
+  assert.deepEqual(waits, [0, 60000]);
+});
+
+test('Search does not retry other errors', async () => {
+  for (const status of [402, 422, 500]) {
+    const server = mock.fn(async () => { throw { message: `status ${status}`,
+      response: { status, data: { status, message: 'no' }, headers: { 'retry-after': '1' } }, isAxiosError: true }; });
+    await assert.rejects(request({ operation: 'search' }, server, {}));
+    assert.equal(server.mock.callCount(), 1);
   }
 });

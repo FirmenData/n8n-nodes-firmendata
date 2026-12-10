@@ -149,24 +149,55 @@ test('filters use canonical query names and empty values are omitted for both fe
   assert.deepEqual(h.http.mock.calls[0].arguments[1].qs, { country: 'DE', limit: 50, since: h.state.since });
 });
 
-test('a failed later page does not consume undelivered events; retries retain the initial since', async () => {
+test('a failed later page emits what was fetched and continues after the last good page', async () => {
+  // 429 on page two: page one's event is emitted (it was paid for) and its
+  // cursor saved, so the next poll neither loses nor refetches it.
   let fail = true;
+  const rateLimited = { statusCode: 429, response: { status: 429, data: { status: 429, message: 'Too many requests' } } };
   const h = harness({}, {}, 'trigger', async (_credential, { qs }) => {
     if (!qs.cursor) return page(['a'], 'one', true);
-    if (fail) throw new Error('rate limited');
-    return page(['b'], 'two');
+    if (qs.cursor === 'one' && fail) throw rateLimited;
+    if (qs.cursor === 'one') return page(['b'], 'two', true);
+    throw new Error('network failure');
   });
-  await assert.rejects(h.poll(), /rate limited/);
-  assert.equal(h.state.cursor, undefined);
-  assert.equal(h.state.seenIds, undefined);
+  assert.deepEqual(await h.poll(), [[{ json: event('a') }]]);
   const since = h.state.since;
+  assert.equal(h.state.cursor, 'one');
+  assert.deepEqual(h.state.seenIds, ['a']);
+  assert.equal(h.context.logger.warn.mock.callCount(), 1);
+  assert.equal(h.http.mock.callCount(), 2);
   fail = false;
-  assert.deepEqual(await h.poll(), [[{ json: event('a') }, { json: event('b') }]]);
-  assert.equal(h.http.mock.calls[2].arguments[1].qs.since, since);
+  // Next poll: resumes at the failed page; a failure after it keeps 'b' too.
+  assert.deepEqual(await h.poll(), [[{ json: event('b') }]]);
+  assert.equal(h.http.mock.calls[2].arguments[1].qs.cursor, 'one');
+  assert.equal(h.state.cursor, 'two');
+  assert.equal(h.state.since, since);
+  assert.deepEqual(h.state.seenIds, ['a', 'b']);
+  // A first page that fails changes nothing and reports the error.
   const saved = structuredClone(h.state);
-  h.context.helpers.httpRequestWithAuthentication = async () => { throw new Error('network failure'); };
   await assert.rejects(h.poll(), /network failure/);
   assert.deepEqual(h.state, saved);
+});
+
+test('a later page failure after only empty or duplicate pages advances past them and reports the error', async () => {
+  const h = harness();
+  await h.poll();
+  h.state.seenIds = ['a'];
+  const pages = [page([], 'one', true), page(['a'], 'two', true)];
+  h.context.helpers.httpRequestWithAuthentication = async () => {
+    if (pages.length) return pages.shift();
+    throw new Error('network failure');
+  };
+  await assert.rejects(h.poll(), /network failure/);
+  assert.equal(h.state.cursor, 'two');
+  assert.deepEqual(h.state.seenIds, ['a']);
+});
+
+test('a malformed later page is handled like a failed one', async () => {
+  const h = harness({}, {}, 'trigger', async (_credential, { qs }) =>
+    qs.cursor ? { data: [{}], next_cursor: 'x', has_more: false } : page(['a'], 'one', true));
+  assert.deepEqual(await h.poll(), [[{ json: event('a') }]]);
+  assert.equal(h.state.cursor, 'one');
 });
 
 test('missing cursors, invalid pagination and malformed events fail without advancing state', async () => {
@@ -313,14 +344,18 @@ test('cursor recovery is bounded and works without a logger; a later failure lea
   await assert.rejects(h.poll(), (error) => error instanceof NodeApiError && error.httpCode === '422');
   assert.equal(h.context.helpers.httpRequestWithAuthentication.mock.callCount(), 2);
   assert.deepEqual(h.state, saved);
+  // Recovery, one good page, then a failure: the recovered page is emitted
+  // and its position saved.
   let count = 0;
   h.context.helpers.httpRequestWithAuthentication = async () => {
     if (count++ === 0) throw expired;
     if (count === 2) return page(['new'], 'next', true);
     throw new Error('network failure');
   };
-  await assert.rejects(h.poll(), /network failure/);
-  assert.deepEqual(h.state, saved);
+  assert.deepEqual(await h.poll(), [[{ json: event('new') }]]);
+  assert.equal(h.state.cursor, 'next');
+  assert.notEqual(h.state.since, saved.since);
+  assert.deepEqual(h.state.seenIds, ['old', 'new']);
 });
 
 test('manual empty-day test returns nothing after one one-event page and never touches static state', async () => {
@@ -422,7 +457,9 @@ test('version 2: no notice, New Company country in Filters, Page Size in Options
   assert.deepEqual(trigger.description.version, [1, 2]);
   assert.equal(trigger.description.defaultVersion, 2);
   assert.ok(!trigger.description.properties.some((p) => p.type === 'notice'));
-  assert.match(trigger.description.properties.find((p) => p.name === 'event').description, /starts from now/);
+  const eventDescription = trigger.description.properties.find((p) => p.name === 'event').description;
+  assert.match(eventDescription, /starts from now/);
+  assert.match(eventDescription, /at least 1 credit.*1,440 a day/);
   assert.deepEqual(shownFor('newCompany', 2).map((p) => p.name), ['event', 'filters', 'options']);
   assert.deepEqual(shownFor('insolvencyNotice', 2).map((p) => p.name), ['event', 'country', 'filters', 'options']);
   assert.equal(shownFor('insolvencyNotice', 2).find((p) => p.name === 'country').required, true);

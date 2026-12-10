@@ -171,7 +171,16 @@ const downloadFileToggle: INodeProperties = {
   type: 'boolean',
   default: false,
   description:
-    'Whether to return the file as binary data; the document call costs 60 credits (70 with live fetching), the file fetch is free, and the URL expires after 15 minutes',
+    'Whether to return the file as binary data; the document call costs 60 credits (70 with live fetching), the file fetch is free, and the URL stays valid for 1 day',
+};
+
+const annualAccountsDownloadFile: INodeProperties = {
+  displayName: 'Download File',
+  name: 'downloadFile',
+  type: 'boolean',
+  default: false,
+  description:
+    'Whether to return the file as binary data; the file fetch is free, and the URL stays valid for 1 day',
 };
 
 const downloadFileId: INodeProperties = {
@@ -358,6 +367,7 @@ export class FirmenData implements INodeType {
         type: 'options',
         noDataExpression: true,
         options: [
+          { name: 'Account', value: 'account' },
           { name: 'Company', value: 'company' },
           { name: 'List', value: 'list' },
         ],
@@ -392,10 +402,25 @@ export class FirmenData implements INodeType {
             },
           },
           {
+            name: 'Download Annual Accounts',
+            value: 'downloadAnnualAccounts',
+            action: 'Download company annual accounts',
+            description:
+              'Get a download URL for a filed annual-accounts file (DE and AT); costs 10 credits, downloading the same file again is free',
+            routing: {
+              request: {
+                method: 'GET',
+                url: '=/v1/companies/{{ encodeURIComponent($parameter.euId) }}/financials/documents/{{ encodeURIComponent($parameter.annualAccountsFileId) }}/download',
+              },
+              output: { postReceive: [downloadFile, pairItems] },
+            },
+          },
+          {
             name: 'Download Document',
             value: 'downloadDocument',
             action: 'Download a company document',
-            description: 'Get a download URL and metadata for a register document',
+            description:
+              'Get a download URL and metadata for a German register document; costs 60 credits (70 with live fetching)',
             routing: {
               request: {
                 method: 'GET',
@@ -408,7 +433,7 @@ export class FirmenData implements INodeType {
             name: 'Get',
             value: 'get',
             action: 'Get a company',
-            description: 'Full profile for one company',
+            description: 'Full profile for one company; costs 1 credit (10 with live fetching)',
             routing: {
               request: {
                 method: 'GET',
@@ -421,7 +446,8 @@ export class FirmenData implements INodeType {
             name: 'Get Financials',
             value: 'financials',
             action: 'Get company financials',
-            description: 'Multi-year financial statements, parsed into figures',
+            description:
+              'Multi-year financial statements, parsed into figures; costs 5 credits (20 with live fetching)',
             routing: {
               request: {
                 method: 'GET',
@@ -434,7 +460,7 @@ export class FirmenData implements INodeType {
             name: 'Get History',
             value: 'history',
             action: 'Get company register history',
-            description: 'Chronological register history',
+            description: 'Chronological register history; costs 1 credit (10 with live fetching)',
             routing: {
               request: {
                 method: 'GET',
@@ -447,7 +473,8 @@ export class FirmenData implements INodeType {
             name: 'Get Shareholders',
             value: 'shareholders',
             action: 'Get company shareholders',
-            description: 'Cap table from the most recent Gesellschafterliste',
+            description:
+              'Cap table from the most recent Gesellschafterliste; costs 10 credits (20 with live fetching)',
             routing: {
               request: {
                 method: 'GET',
@@ -460,7 +487,8 @@ export class FirmenData implements INodeType {
             name: 'Get UBO',
             value: 'ubo',
             action: 'Get ultimate beneficial owners',
-            description: 'Beneficial owners resolved through ownership chains',
+            description:
+              'Beneficial owners resolved through ownership chains; costs 20 credits (50 with live fetching)',
             routing: {
               request: {
                 method: 'GET',
@@ -474,7 +502,7 @@ export class FirmenData implements INodeType {
             value: 'listDocuments',
             action: 'List company documents',
             description:
-              'Check the registry live for available documents, including older versions',
+              'Check the German register live for available documents, including older versions; costs 5 credits, Germany only',
             routing: {
               request: {
                 method: 'GET',
@@ -492,7 +520,8 @@ export class FirmenData implements INodeType {
             name: 'Search',
             value: 'search',
             action: 'Search companies',
-            description: 'Search the company registers with filters',
+            description:
+              'Search the company registers with filters; costs 1 credit per page of up to 50 results',
             routing: {
               request: { method: 'GET', url: '/v1/companies/search' },
               send: { paginate: true },
@@ -503,6 +532,28 @@ export class FirmenData implements INodeType {
                   pairItems,
                 ],
               },
+            },
+          },
+        ],
+      },
+
+      {
+        displayName: 'Operation',
+        name: 'operation',
+        type: 'options',
+        noDataExpression: true,
+        displayOptions: { show: { resource: ['account'] } },
+        default: 'getCreditBalance',
+        options: [
+          {
+            name: 'Get Credit Balance',
+            value: 'getCreditBalance',
+            action: 'Get the credit balance',
+            description:
+              'Credits left on your account and the last 7 days of spend; costs 0 credits',
+            routing: {
+              request: { method: 'GET', url: '/v1/account/credits' },
+              output: { postReceive: [pairItems] },
             },
           },
         ],
@@ -645,9 +696,9 @@ export class FirmenData implements INodeType {
         type: 'string',
         required: true,
         default: '',
-        placeholder: 'DEB1103R_HRB123456',
+        placeholder: 'DEF1103R.HRB279792B',
         description:
-          'The company identifier returned by Search or Autocomplete as <code>eu_id</code>. A German ID without its register-number suffix (e.g. DEG1207.HRB14323) is accepted when it identifies exactly one company.',
+          'The company identifier returned by Search or Autocomplete as <code>eu_id</code>; map that field from the previous node rather than typing an ID. A German ID without its register-number suffix (e.g. DEG1207.HRB14323) is accepted when it identifies exactly one company.',
         displayOptions: {
           show: {
             resource: ['company'],
@@ -659,6 +710,7 @@ export class FirmenData implements INodeType {
               'history',
               'listDocuments',
               'downloadDocument',
+              'downloadAnnualAccounts',
             ],
           },
         },
@@ -753,6 +805,35 @@ export class FirmenData implements INodeType {
       },
 
       // ---------------------------------------------------------------
+      // Download Annual Accounts (both versions: new in 2.7.0, so Download
+      // File starts out in Options)
+      // ---------------------------------------------------------------
+      {
+        displayName: 'Annual Accounts File ID',
+        name: 'annualAccountsFileId',
+        type: 'string',
+        required: true,
+        default: '',
+        placeholder: 'file_12345',
+        description:
+          'From Get Financials: financial_publications[].attachment.file_id of a filing whose attachment.downloadable is true (German and Austrian companies)',
+        displayOptions: {
+          show: { resource: ['company'], operation: ['downloadAnnualAccounts'] },
+        },
+      },
+      {
+        displayName: 'Options',
+        name: 'options',
+        type: 'collection',
+        default: {},
+        placeholder: 'Add Option',
+        displayOptions: {
+          show: { resource: ['company'], operation: ['downloadAnnualAccounts'] },
+        },
+        options: [annualAccountsDownloadFile],
+      },
+
+      // ---------------------------------------------------------------
       // Search
       // ---------------------------------------------------------------
       {
@@ -761,7 +842,7 @@ export class FirmenData implements INodeType {
         type: 'string',
         default: '',
         placeholder: 'Siemens',
-        description: 'Free-text keyword. Leave empty to filter only.',
+        description: 'Free-text keyword, at least 3 characters. Leave empty to filter only.',
         displayOptions: {
           show: { resource: ['company'], operation: ['search'] },
         },
@@ -773,7 +854,7 @@ export class FirmenData implements INodeType {
         type: 'boolean',
         default: false,
         description: 'Whether to return all results or only up to a given limit',
-        hint: 'Returns up to the API cap of 10,000 results; each page of up to 50 results costs 1 credit, up to 200 credits',
+        hint: 'Up to 10,000 results, 1 credit per page of 50 (up to 200 credits); at 100 requests a minute it waits and retries',
         displayOptions: {
           show: { resource: ['company'], operation: ['search'] },
         },

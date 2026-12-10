@@ -26,7 +26,7 @@ export class FirmenDataApi implements ICredentialType {
       default: '',
       required: true,
       description:
-        'Create one at firmendata.com under Account → API Keys. The free plan includes 100 credits.',
+        'Create one at firmendata.com under Account → API Keys. Every account gets 800 free credits every month.',
       placeholder: 'firmendata_live_...',
     },
   ];

@@ -3,9 +3,11 @@ import type {
   IDataObject,
   IExecutePaginationFunctions,
   IExecuteSingleFunctions,
+  INode,
   INodeExecutionData,
+  JsonObject,
 } from 'n8n-workflow';
-import { NodeOperationError } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
 /** Link every emitted result to the input that produced it. */
 export async function pairItems(
@@ -25,12 +27,73 @@ interface CursorPaging {
   maximum: (this: IExecutePaginationFunctions) => number;
 }
 
+/** Retries of one page after a 429 before the error reaches the user. */
+const RATE_LIMIT_RETRIES = 5;
+/** Longest wait honoured from Retry-After, in seconds. */
+const MAX_RETRY_AFTER = 60;
+
+/**
+ * The HTTP status of a failed request and the seconds the API asks to wait.
+ * n8n's authenticated request helper wraps the response error in a
+ * NodeApiError that keeps the status and the problem body but drops the
+ * headers, so the wait comes from Retry-After when present, else from the
+ * problem detail ("… Retry in 3s.").
+ */
+function rateLimitInfo(error: unknown): { status?: number; retryAfter?: number } {
+  const layers: IDataObject[] = [];
+  for (let layer = error; layer && typeof layer === 'object' && layers.length < 4;) {
+    const current = layer as IDataObject;
+    layers.push(current);
+    layer = current.cause ?? current.errorResponse;
+  }
+  let status: number | undefined;
+  let retryAfter: number | undefined;
+  for (const layer of layers) {
+    const response = layer.response as IDataObject | undefined;
+    const problem = ((layer.context as IDataObject | undefined)?.data ?? response?.data) as
+      IDataObject | undefined;
+    status ??= [layer.httpCode, layer.statusCode, layer.status, response?.status, problem?.status]
+      .map(Number)
+      .find((value) => Number.isInteger(value) && value > 0);
+    const headers = response?.headers as IDataObject | undefined;
+    const header = Number(headers?.['retry-after'] ?? headers?.['Retry-After']);
+    const hint = /Retry in (\d+)\s*s\b/.exec(String(problem?.detail ?? problem?.message ?? ''));
+    const seconds = Number.isFinite(header) && header >= 0 ? header : hint ? Number(hint[1]) : NaN;
+    if (retryAfter === undefined && Number.isFinite(seconds)) retryAfter = seconds;
+  }
+  return { status, retryAfter };
+}
+
+/**
+ * Run one page request; on HTTP 429 wait as the API asks (or 1, 2, 4, 8, 16 s
+ * when it does not say) and send the same request again, up to five times.
+ * Search Return All can make 200 requests, twice the per-minute limit.
+ * `sleep` is n8n's own helper: community nodes may not use the timer globals.
+ */
+async function withRateLimitRetry<T>(node: INode, send: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await send();
+    } catch (error) {
+      const { status, retryAfter } = rateLimitInfo(error);
+      if (status !== 429 || attempt >= RATE_LIMIT_RETRIES) {
+        // Both constructors return an error of their own class unchanged.
+        if (error instanceof NodeOperationError) throw new NodeOperationError(node, error);
+        throw new NodeApiError(node, error as JsonObject);
+      }
+      const seconds = Math.min(MAX_RETRY_AFTER, Math.max(1, retryAfter ?? 2 ** attempt));
+      await sleep(seconds * 1000);
+    }
+  }
+}
+
 /**
  * Follow the API's opaque cursor until `maximum` results or the last page.
  * makeRoutingRequest applies the operation's own postReceive actions to every
  * page, so the envelope is captured before rootProperty extracts its rows.
  * After the first page only the cursor and page size are sent: the cursor
- * carries the original query.
+ * carries the original query. A page answered with 429 is retried with the
+ * same cursor (withRateLimitRetry), so a long Return All is not lost halfway.
  */
 function cursorPages({ pageSize, maximum: resolveMaximum }: CursorPaging) {
   return async function (
@@ -62,7 +125,10 @@ function cursorPages({ pageSize, maximum: resolveMaximum }: CursorPaging) {
           ...(cursor === undefined ? initialQuery : { cursor }),
           limit: Math.min(pageSize, maximum - items.length),
         };
-        const page = await this.makeRoutingRequest(request);
+        const page = await withRateLimitRetry(
+          this.getNode(),
+          async () => await this.makeRoutingRequest(request),
+        );
         items.push(...page.slice(0, maximum - items.length));
         if (!pagination?.has_more) break;
         const next = pagination.next_cursor;
@@ -106,8 +172,12 @@ export async function downloadFile(
   this: IExecuteSingleFunctions,
   items: INodeExecutionData[],
 ): Promise<INodeExecutionData[]> {
-  // Version 2 keeps Download File in Options; version 1 has it at the top level.
-  const parameter = this.getNode().typeVersion >= 2 ? 'options.downloadFile' : 'downloadFile';
+  // Version 2 keeps Download File in Options; version 1 has it at the top
+  // level, except on Download Annual Accounts (2.7.0), which has only Options.
+  const inOptions =
+    this.getNode().typeVersion >= 2 ||
+    this.getNodeParameter('operation', '') === 'downloadAnnualAccounts';
+  const parameter = inOptions ? 'options.downloadFile' : 'downloadFile';
   if (!this.getNodeParameter(parameter, false)) return items;
   for (const item of items) {
     const response = await this.helpers.httpRequest({
@@ -116,8 +186,15 @@ export async function downloadFile(
       encoding: 'arraybuffer',
       returnFullResponse: true,
     });
-    const mimeType = response.headers['content-type'] || item.json.mime_type || 'application/pdf';
-    const fileName = item.json.file_name_en || item.json.file_name_de || 'document.pdf';
+    // Register documents carry file_name_en/_de and mime_type; annual-accounts
+    // files carry file_name (with extension) and content_type.
+    const mimeType =
+      response.headers['content-type'] ||
+      item.json.content_type ||
+      item.json.mime_type ||
+      'application/pdf';
+    const fileName =
+      item.json.file_name_en || item.json.file_name_de || item.json.file_name || 'document.pdf';
     item.binary = {
       ...item.binary,
       data: await this.helpers.prepareBinaryData(response.body, String(fileName), String(mimeType)),

@@ -93,7 +93,7 @@ export class FirmenDataTrigger implements INodeType {
           { name: 'New Company', value: 'newCompany' },
         ],
         description:
-          'Feed to poll. The first scheduled poll starts from now, and changing the event or filters starts again from now.',
+          'Feed to poll. The first scheduled poll starts from now, and changing the event or filters starts again from now. Every poll that finds events costs at least 1 credit: polling hourly about 24 a day, every minute up to 1,440 a day.',
       },
       {
         // Always set: the insolvency feed is polled per country, DE by default.
@@ -193,7 +193,11 @@ export class FirmenDataTrigger implements INodeType {
 
     let recovered = false;
     let since = state.since;
-    for (let page = 0; page < (manual ? 1 : MAX_PAGES); page++) {
+    /**
+     * One validated feed page, or undefined when an expired position was
+     * reset to the recovery window and the page must be requested again.
+     */
+    const fetchPage = async (): Promise<FeedResponse | undefined> => {
       let response: FeedResponse;
       try {
         response = (await this.helpers.httpRequestWithAuthentication.call(this, 'firmenDataApi', {
@@ -223,8 +227,7 @@ export class FirmenDataTrigger implements INodeType {
           this.logger?.warn?.(
             'FirmenData feed cursor expired; resuming from the last seven days with a ten-minute margin',
           );
-          page--;
-          continue;
+          return undefined;
         }
         if (error instanceof NodeOperationError) {
           throw new NodeOperationError(this.getNode(), error);
@@ -251,6 +254,34 @@ export class FirmenDataTrigger implements INodeType {
           'Invalid feed response: expected events with string IDs',
         );
       }
+      return response;
+    };
+
+    // When a later page fails (429, network, malformed answer), what the
+    // earlier pages fetched is kept: the poll emits it and saves the position
+    // after the last good page, so those paid pages are neither lost nor
+    // fetched again. A first page that fails changes nothing.
+    let fetchedPages = 0;
+    let failure: Error | undefined;
+    for (let page = 0; page < (manual ? 1 : MAX_PAGES); page++) {
+      let response: FeedResponse | undefined;
+      try {
+        response = await fetchPage();
+      } catch (error) {
+        if (fetchedPages) {
+          failure = error as Error;
+          break;
+        }
+        // fetchPage already raised an n8n error; both constructors return it unchanged.
+        if (error instanceof NodeOperationError) {
+          throw new NodeOperationError(this.getNode(), error);
+        }
+        throw new NodeApiError(this.getNode(), error as JsonObject);
+      }
+      if (!response) {
+        page--;
+        continue;
+      }
       for (const entry of response.data ?? []) {
         if (!seen.has(entry.id)) {
           seen.add(entry.id);
@@ -258,16 +289,24 @@ export class FirmenDataTrigger implements INodeType {
         }
       }
       cursor = response.next_cursor;
+      fetchedPages++;
       if (!response.has_more) break;
     }
 
-    // Commit only after all fetched pages succeed: a later-page failure must
-    // not advance past events that this poll never emitted. Empty pages still
-    // advance the cursor; at the cap the next poll continues where we stopped.
+    // Commit the position after the last page that succeeded. Empty pages
+    // still advance the cursor; at the cap the next poll continues where we
+    // stopped.
     if (!manual) {
       state.since = since;
       state.cursor = cursor;
       state.seenIds = [...seen].slice(-MAX_SEEN_IDS);
+    }
+    if (failure) {
+      // Nothing new to emit: report the failure; the next poll retries that page.
+      if (!items.length) throw failure;
+      this.logger?.warn?.(
+        `FirmenData feed: a later page failed (${failure.message}); emitting the ${items.length} events fetched before it, the next poll continues from there`,
+      );
     }
     return items.length ? [items] : null;
   }

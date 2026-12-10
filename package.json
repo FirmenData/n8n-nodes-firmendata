@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-firmendata",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "n8n node for firmendata — company register data for Germany, Austria, Switzerland, the UK, Ireland, Spain, Poland, Czechia, Belgium, Latvia, Denmark and Norway: profiles, financials, shareholders and UBO",
   "license": "MIT",
   "homepage": "https://firmendata.com",
