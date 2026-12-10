@@ -94,6 +94,7 @@ const autocompleteCountry: INodeProperties = {
     { name: 'GB', value: 'GB' },
     { name: 'IE', value: 'IE' },
     { name: 'LV', value: 'LV' },
+    { name: 'NO', value: 'NO' },
     { name: 'PL', value: 'PL' },
   ],
   description: 'Restrict company-name suggestions to one country',

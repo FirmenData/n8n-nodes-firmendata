@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.6.0 (2026-12-10)
+
+- Norway (NO) is public: selectable in Autocomplete **Country**, the Search
+  **Country**, **Register Type** (`NO-ENH`), **Legal Form** (Norwegian forms
+  such as Aksjeselskap) and **Region** (the Norwegian counties, e.g.
+  `NO/Oslo`) filters, and the Trigger **Country** (New Company, Insolvency
+  Notice) with the Norwegian insolvency **Category** values.
+- The bundled contract is refreshed from the API.
+
 ## 2.5.0 (2026-12-10)
 
 - Denmark (DK) is public: selectable in Autocomplete **Country**, the Search
