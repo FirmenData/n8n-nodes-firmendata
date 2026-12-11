@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.7.0 (unreleased)
+## 2.7.0 (2026-12-11)
 
 Fixes from the FirmenData API review (December 2026). Additive: saved
 workflows of both node versions keep working unchanged.
