@@ -14,8 +14,9 @@ for new companies and insolvency notices.
 Install the node: follow the [community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/)
 and enter `n8n-nodes-firmendata` as the npm package name. Then:
 
-1. **Credential.** Create an API key at [Account → API Keys](https://firmendata.com/de/account/api-keys)
-   (every account gets **800 free credits every month**). In n8n, add a
+1. **Credential.** Create an API key at [Account → API Keys](https://firmendata.com/en/developer/api-keys)
+   (every account gets **800 free credits every month**, plus a one-time **1,000 credits**
+   with its first API call). In n8n, add a
    **FirmenData API** credential, paste the key and press **Test**; the test
    calls Autocomplete and costs 0 credits.
 2. **Find a company.** Add a **FirmenData** node, choose **Company →
@@ -47,7 +48,8 @@ typing a register number.
 | List → **Get Many**, **Get** | 0 | — |
 | **FirmenData Trigger** | 1 per page with events; each poll that finds events costs at least 1 | — |
 
-Every account gets **800 free credits every month**. Failed requests (4xx/5xx)
+Every account gets **800 free credits every month**, plus a one-time **1,000 credits** with
+its first API call (accounts with a confirmed email). Failed requests (4xx/5xx)
 are never charged; fetching a downloaded file (**Download File**) is free. The
 live surcharge applies to German companies and, on Get, Get History, Get UBO
 and Get Financials, to UK companies (Companies House); companies of other
@@ -279,7 +281,7 @@ through the feed. Manual tests do not save workflow static data.
 ## Credentials
 
 The **FirmenData API** credential takes an API key from
-[Account → API Keys](https://firmendata.com/de/account/api-keys). **Test** calls
+[Account → API Keys](https://firmendata.com/en/developer/api-keys). **Test** calls
 Autocomplete and costs 0 credits. API requests identify this package with
 `X-FirmenData-Client: n8n-node/<version>`.
 
