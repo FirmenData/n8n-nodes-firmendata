@@ -1,5 +1,33 @@
 # Changelog
 
+## 2.8.0 (unreleased)
+
+Changes asked for in the third n8n verification review, as **node version 3**
+of FirmenData. Saved workflows of versions 1 and 2 keep working unchanged; new
+nodes are version 3. FirmenData Trigger stays at version 2.
+
+### Node version 3 (FirmenData)
+
+- **Company → Search**: **Search Query** moved into **Filters** (n8n wants
+  optional fields in a collection). It sends the same `q` as before; leave it
+  out to filter only. Versions 1 and 2 keep Search Query at the top level, so
+  their saved queries are not lost.
+- Everything else is the same as in version 2.
+
+### All versions
+
+- **Max Results** (Autocomplete) and **Limit** (Search) are marked required.
+  They always have a value, so nothing changes in how they behave.
+- The codex files name the node's current version (`nodeVersion` 3.0 for
+  FirmenData, 2.0 for FirmenData Trigger; was 1.0).
+
+### Checks
+
+- `npm test` pins the submission scanner to
+  `@n8n/scan-community-package@1.6.1` and fails on any scanner warning, not
+  only on errors. Tests fail if a version-3 field is optional at the top level
+  or a codex `nodeVersion` differs from the node's default version.
+
 ## 2.7.0 (2026-12-11)
 
 Fixes from the FirmenData API review (December 2026). Additive: saved

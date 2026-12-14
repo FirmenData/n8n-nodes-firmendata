@@ -37,11 +37,21 @@ import { searchFilters } from './searchFilters';
  * for workflows saved before: its parameters are stored at the top level, and
  * moving them would silently drop a saved Year, Scope or Document ID. The
  * version-1-only fields live in `version1Fields` below, shown only on
- * version-1 nodes; new nodes are always version 2.
+ * version-1 nodes.
+ *
+ * Version 3 (2.8.0, n8n verification review round 3) moves Search Query into
+ * the Search Filters collection; Max Results and Limit are marked required
+ * (they always have a value, so nothing changes for them). Everything else is
+ * as in version 2. Versions 1 and 2 keep Search Query at the top level
+ * (`version1And2Fields` below), where their workflows saved it. New nodes are
+ * always version 3.
  */
 
 const V1 = { '@version': [1] };
-const V2 = { '@version': [2] };
+/** Version 2 and later: version 3 changed only Search Query. */
+const V2_PLUS = { '@version': [2, 3] };
+const V2_ONLY = { '@version': [2] };
+const V3 = { '@version': [3] };
 
 // These mirror the API's published credit costs (contract operation descriptions).
 // Update this table whenever those published costs change.
@@ -201,6 +211,46 @@ const downloadFetchRealtime = {
   routing: { request: { qs: { fetch_realtime: '={{$value || undefined}}' } } },
 } as const;
 
+const searchQuery: INodeProperties = {
+  displayName: 'Search Query',
+  name: 'searchQuery',
+  type: 'string',
+  default: '',
+  placeholder: 'Siemens',
+  description: 'Free-text keyword, at least 3 characters. Leave empty to filter only.',
+  routing: { request: { qs: { q: '={{$value || undefined}}' } } },
+};
+
+// Generated from contracts/openapi.v1.json using the deliberate subset in
+// scripts/generate-filters.mjs, with enum pickers. Regenerate with
+// `npm run generate`; `npm run generate -- --check` fails CI when the contract
+// has moved and searchFilters.ts has not. Versions 2 and 3 page for the user,
+// so they have no Cursor filter.
+const pagedSearchFilters = searchFilters.filter((filter) => filter.name !== 'cursor');
+
+/**
+ * Version 3 Search filters: version 2's plus Search Query, sorted by display
+ * name the way the generator sorts (n8n's linter wants collection options in
+ * alphabetical order). The sort is stable, so the generated order is kept.
+ */
+const searchFiltersV3: INodeProperties[] = [...pagedSearchFilters, searchQuery].sort((a, b) =>
+  a.displayName.localeCompare(b.displayName, 'en'),
+);
+
+/**
+ * Search Query at the top level, kept for workflows saved with versions 1 and
+ * 2; version 3 has it in Filters. Moving it on version 2 would drop the saved
+ * query (n8n does not keep a parameter that is no longer shown).
+ */
+const version1And2Fields: INodeProperties[] = [
+  {
+    ...searchQuery,
+    displayOptions: {
+      show: { '@version': [1, 2], resource: ['company'], operation: ['search'] },
+    },
+  },
+];
+
 /**
  * Parameters of version-1 nodes that version 2 moved into collections or
  * replaced. Shown only on version-1 nodes, so existing workflows keep their
@@ -334,8 +384,8 @@ export class FirmenData implements INodeType {
     name: 'firmenData',
     icon: { light: 'file:firmendata.svg', dark: 'file:firmendata.dark.svg' },
     group: ['transform'],
-    version: [1, 2],
-    defaultVersion: 2,
+    version: [1, 2, 3],
+    defaultVersion: 3,
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
     description:
       'Look up European company register data: profiles, financials, shareholders and UBO',
@@ -567,7 +617,7 @@ export class FirmenData implements INodeType {
         name: 'operation',
         type: 'options',
         noDataExpression: true,
-        displayOptions: { show: { ...V2, resource: ['list'] } },
+        displayOptions: { show: { ...V2_PLUS, resource: ['list'] } },
         default: 'getMany',
         options: [
           {
@@ -624,7 +674,7 @@ export class FirmenData implements INodeType {
         default: false,
         description: 'Whether to return all results or only up to a given limit',
         displayOptions: {
-          show: { ...V2, resource: ['list'], operation: ['get'] },
+          show: { ...V2_PLUS, resource: ['list'], operation: ['get'] },
         },
       },
       {
@@ -636,7 +686,7 @@ export class FirmenData implements INodeType {
         description: 'Max number of results to return',
         displayOptions: {
           show: {
-            ...V2,
+            ...V2_PLUS,
             resource: ['list'],
             operation: ['get'],
             returnAll: [false],
@@ -667,6 +717,7 @@ export class FirmenData implements INodeType {
         displayName: 'Max Results',
         name: 'maxResults',
         type: 'number',
+        required: true,
         typeOptions: { minValue: 1, maxValue: 25 },
         default: 10,
         description: 'Max number of suggestions to return (up to 25)',
@@ -682,7 +733,7 @@ export class FirmenData implements INodeType {
         default: {},
         placeholder: 'Add Option',
         displayOptions: {
-          show: { ...V2, resource: ['company'], operation: ['autocomplete'] },
+          show: { ...V2_PLUS, resource: ['company'], operation: ['autocomplete'] },
         },
         options: [autocompleteCountry, liveOption('autocomplete')],
       },
@@ -738,7 +789,7 @@ export class FirmenData implements INodeType {
         default: {},
         placeholder: 'Add Option',
         displayOptions: {
-          show: { ...V2, resource: ['company'], operation: ['financials'] },
+          show: { ...V2_PLUS, resource: ['company'], operation: ['financials'] },
         },
         options: [
           liveOption('financials'),
@@ -786,7 +837,7 @@ export class FirmenData implements INodeType {
         placeholder: 'Add Option',
         displayOptions: {
           show: {
-            ...V2,
+            ...V2_PLUS,
             resource: ['company'],
             operation: ['downloadDocument'],
           },
@@ -836,18 +887,7 @@ export class FirmenData implements INodeType {
       // ---------------------------------------------------------------
       // Search
       // ---------------------------------------------------------------
-      {
-        displayName: 'Search Query',
-        name: 'searchQuery',
-        type: 'string',
-        default: '',
-        placeholder: 'Siemens',
-        description: 'Free-text keyword, at least 3 characters. Leave empty to filter only.',
-        displayOptions: {
-          show: { resource: ['company'], operation: ['search'] },
-        },
-        routing: { request: { qs: { q: '={{$value || undefined}}' } } },
-      },
+      ...version1And2Fields,
       {
         displayName: 'Return All',
         name: 'returnAll',
@@ -863,6 +903,7 @@ export class FirmenData implements INodeType {
         displayName: 'Limit',
         name: 'searchLimit',
         type: 'number',
+        required: true,
         typeOptions: { minValue: 1, maxValue: 1000 },
         default: 50,
         description:
@@ -882,14 +923,20 @@ export class FirmenData implements INodeType {
         placeholder: 'Add Filter',
         default: {},
         displayOptions: {
-          show: { ...V2, resource: ['company'], operation: ['search'] },
+          show: { ...V2_ONLY, resource: ['company'], operation: ['search'] },
         },
-        // Generated from contracts/openapi.v1.json using the deliberate subset
-        // in scripts/generate-filters.mjs, with enum pickers. Regenerate
-        // with `npm run generate`; `npm run generate -- --check` fails CI when
-        // the contract has moved and this file has not. Version 2 pages for
-        // the user, so it has no Cursor filter.
-        options: searchFilters.filter((filter) => filter.name !== 'cursor'),
+        options: pagedSearchFilters,
+      },
+      {
+        displayName: 'Filters',
+        name: 'filters',
+        type: 'collection',
+        placeholder: 'Add Filter',
+        default: {},
+        displayOptions: {
+          show: { ...V3, resource: ['company'], operation: ['search'] },
+        },
+        options: searchFiltersV3,
       },
 
       ...version1Fields,
