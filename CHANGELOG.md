@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.8.0 (unreleased)
+## 2.8.0 (2026-12-14)
 
 Changes asked for in the third n8n verification review, as **node version 3**
 of FirmenData. Saved workflows of versions 1 and 2 keep working unchanged; new
