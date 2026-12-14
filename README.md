@@ -117,7 +117,8 @@ Ambiguous IDs return HTTP 409 with problem type `ambiguous-company-id` and a
 Search defaults to **Return All: off** and **Limit: 50**. Each page of up to 50
 results costs **1 credit**; a limit of 120 can therefore cost 3 credits.
 **Return All** can cost **200 credits**. Later pages continue the same filtered
-search automatically. **Search Query** needs at least 3 characters.
+search automatically. **Search Query** (in **Filters** on node version 3) needs
+at least 3 characters.
 
 Only filters you add are sent. Yes/no filters offer **Any**, **Yes** and **No**;
 Any leaves that filter unset. Numeric filters send the value you choose,
@@ -300,11 +301,21 @@ use n8n's declarative routing; the trigger uses its authenticated HTTP helper.
 
 ## Node versions
 
-New nodes are **version 2**. Version 2 keeps optional parameters in **Options**
-and **Filters** collections, pages **List → Get** for you and has no manual
-Search cursor. Workflows saved with version 1 keep working unchanged; to move
-one to version 2, add a new FirmenData node and set the moved parameters in its
-Options. What moved:
+New nodes are **version 3**. Version 3 is version 2 with **Search Query** moved
+into Search's **Filters**:
+
+| Operation | Version 2 (top level) | Version 3 |
+|---|---|---|
+| Company → Search | Search Query | Filters → Search Query |
+
+Workflows saved with version 2 keep working unchanged; to move one to version
+3, add a new FirmenData node and set the query in its Filters.
+
+Version 2 keeps optional parameters in **Options** and **Filters** collections,
+pages **List → Get** for you and has no manual Search cursor. Workflows saved
+with version 1 keep working unchanged; to move one to version 2 or 3, add a new
+FirmenData node and set the moved parameters in its Options. What moved from
+version 1:
 
 | Operation | Version 1 (top level) | Version 2 |
 |---|---|---|
@@ -316,9 +327,10 @@ Options. What moved:
 | Trigger, New Company | Country | Filters → Country (leave it out for all countries) |
 | Trigger | Page Size | Options → Page Size |
 
-Account → Get Credit Balance and Company → Download Annual Accounts (2.7.0) are
-the same in both versions; Download Annual Accounts keeps **Download File** in
-Options there too.
+FirmenData Trigger is at version 2 (the trigger rows above). Account → Get
+Credit Balance and Company → Download Annual Accounts (2.7.0) are the same in
+all versions; Download Annual Accounts keeps **Download File** in Options there
+too.
 
 ## Development
 

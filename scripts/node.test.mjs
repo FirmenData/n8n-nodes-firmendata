@@ -34,10 +34,10 @@ const { description } = new FirmenData();
 const properties = description.properties;
 const operations = properties.find((p) => p.name === 'operation').options;
 
-/** Whether a property's displayOptions show it for these parameters (version 2 by default). */
+/** Whether a property's displayOptions show it for these parameters (version 3, new nodes, by default). */
 function shown(property, params) {
   const show = property.displayOptions?.show ?? {};
-  const values = { version: 2, ...params };
+  const values = { version: 3, ...params };
   return Object.entries(show).every(([key, allowed]) =>
     allowed.includes(key === '@version' ? values.version : values[key]));
 }
@@ -54,7 +54,8 @@ function option(collection, name, params) {
   return found;
 }
 const filters = field('filters', { operation: 'search', version: 1 }).options;
-const filtersV2 = field('filters', { operation: 'search' }).options;
+const filtersV2 = field('filters', { operation: 'search', version: 2 }).options;
+const filtersV3 = field('filters', { operation: 'search' }).options;
 const contract = JSON.parse(readFileSync(join(root, 'contracts', 'openapi.v1.json'), 'utf8'));
 
 // Keep the launch policy in sync with scripts/generate-filters.mjs.
@@ -83,7 +84,7 @@ const ENUM_KIND = { Country: 'country', Rechtsform: 'rechtsform', RegisterType: 
 // evaluator, then send the resulting request to a mocked HTTP helper. n8n
 // owns the actual transport and workflow execution; this tests our routing.
 async function request(parameters, httpRequest, execution = null) {
-  const params = { resource: 'company', version: 2, ...parameters };
+  const params = { resource: 'company', version: 3, ...parameters };
   const operationProperty = properties.find((p) => p.name === 'operation' && shown(p, params));
   const operation = operationProperty.options.find((o) => o.value === params.operation);
   assert.ok(operation, `Unknown operation: ${params.operation}`);
@@ -167,7 +168,8 @@ test('document operations require Company ID and stay alphabetically ordered', (
 test('Autocomplete defaults to all countries and offers only launched contract countries', async () => {
   for (const [version, country] of [
     [1, field('country', { operation: 'autocomplete', version: 1 })],
-    [2, option('options', 'country', { operation: 'autocomplete' })],
+    [2, option('options', 'country', { operation: 'autocomplete', version: 2 })],
+    [3, option('options', 'country', { operation: 'autocomplete' })],
   ]) {
     assert.equal(country.default, '');
     assert.deepEqual(country.options.map((o) => o.value).filter(Boolean).sort(),
@@ -476,16 +478,47 @@ function searchServer(counts = [50, 50, 25]) {
 }
 
 test('Search follows a fake three-page server, sends only cursor+limit after page one and pairs every company', async () => {
-  const server = searchServer();
-  const result = await request({ operation: 'search', searchQuery: 'test', searchLimit: 120,
-    filters: { country: 'AT', profitMax: 0 } }, server, { itemIndex: 3 });
-  assert.equal(result.length, 120);
-  assert.equal(new Set(result.map((item) => item.json.eu_id)).size, 120);
-  assert.ok(result.every((item) => item.pairedItem.item === 3));
-  assert.deepEqual(server.mock.calls.map((call) => call.arguments[0].qs), [
-    { q: 'test', country: 'AT', profit_max: 0, limit: 50 },
-    { cursor: 'page-1', limit: 50 }, { cursor: 'page-2', limit: 20 },
-  ]);
+  // Version 2 saves Search Query at the top level, version 3 in Filters.
+  for (const parameters of [
+    { version: 2, searchQuery: 'test', filters: { country: 'AT', profitMax: 0 } },
+    { filters: { searchQuery: 'test', country: 'AT', profitMax: 0 } },
+  ]) {
+    const server = searchServer();
+    const result = await request({ operation: 'search', searchLimit: 120, ...parameters }, server, { itemIndex: 3 });
+    assert.equal(result.length, 120);
+    assert.equal(new Set(result.map((item) => item.json.eu_id)).size, 120);
+    assert.ok(result.every((item) => item.pairedItem.item === 3));
+    assert.deepEqual(server.mock.calls.map((call) => call.arguments[0].qs), [
+      { q: 'test', country: 'AT', profit_max: 0, limit: 50 },
+      { cursor: 'page-1', limit: 50 }, { cursor: 'page-2', limit: 20 },
+    ]);
+  }
+});
+
+test('Search Query: version 3 sends it from Filters, version 2 from the top level; empty sends no q', async () => {
+  for (const [parameters, qs] of [
+    [{ filters: { searchQuery: 'siemens', country: 'DE' } }, { q: 'siemens', country: 'DE' }],
+    [{ filters: { searchQuery: '' } }, {}],
+    [{ filters: {} }, {}],
+    [{}, {}],
+    // A top-level value is not shown on version 3, so it is not sent.
+    [{ searchQuery: 'stale' }, {}],
+    [{ version: 2, searchQuery: 'test' }, { q: 'test' }],
+    [{ version: 2, searchQuery: '' }, {}],
+    [{ version: 1, searchQuery: 'test' }, { q: 'test' }],
+  ]) {
+    const http = mock.fn(async () => ({ data: [] }));
+    await request({ operation: 'search', ...parameters }, http);
+    assert.deepEqual(http.mock.calls[0].arguments[0].qs, qs, JSON.stringify(parameters));
+  }
+  assert.equal(properties.filter((p) => p.name === 'searchQuery' && shown(p, { resource: 'company', operation: 'search' })).length, 0);
+  assert.equal(field('searchQuery', { operation: 'search', version: 2 }).type, 'string');
+  assert.equal(field('searchQuery', { operation: 'search', version: 1 }), field('searchQuery', { operation: 'search', version: 2 }));
+  assert.ok(!filtersV2.some((p) => p.name === 'searchQuery'));
+  assert.ok(!filters.some((p) => p.name === 'searchQuery'));
+  const inFilters = option('filters', 'searchQuery', { operation: 'search' });
+  assert.deepEqual(inFilters.routing, { request: { qs: { q: '={{$value || undefined}}' } } });
+  assert.equal(inFilters.default, '');
 });
 
 test('Search default Limit stops after one page; Return All follows has_more and ignores Limit', async () => {
@@ -555,7 +588,7 @@ test('List Get (version 1) uses the list ID and returns its envelope with option
 test('live register option is optional and preserves explicit true and false on every supported operation', async () => {
   for (const [operation, liveCost] of [['get', 10], ['history', 10], ['shareholders', 20], ['ubo', 50], ['autocomplete', 5],
     ['financials', 20]]) {
-    for (const version of [1, 2]) {
+    for (const version of [1, 2, 3]) {
       const live = option('options', 'fetchRealtime', { operation, version });
       assert.equal(live.displayName, 'Fetch Live From Register');
       assert.ok(live.description.includes(`${liveCost} credits`));
@@ -662,30 +695,60 @@ test('an initial search cursor (version 1) continues with only cursor and page s
   assert.deepEqual(server.mock.calls[0].arguments[0].qs, { cursor: 'saved', limit: 50 });
 });
 
-test('both versions are declared and new nodes get version 2', () => {
-  assert.deepEqual(description.version, [1, 2]);
-  assert.equal(description.defaultVersion, 2);
+test('all versions are declared and new nodes get version 3', () => {
+  assert.deepEqual(description.version, [1, 2, 3]);
+  assert.equal(description.defaultVersion, 3);
 });
 
-test('version 2 keeps every optional field in a collection; version 1 keeps its saved top-level fields', () => {
-  // The scanner's non-required-fields-in-collection rule, per version. Search
-  // keeps its query and Limit, and Autocomplete its Max Results, at the top.
-  const topLevel = new Set(['resource', 'operation', 'returnAll', 'limit', 'searchQuery', 'searchLimit', 'maxResults']);
-  const containers = new Set(['collection', 'fixedCollection']);
-  const v2 = properties.filter((p) => !p.displayOptions?.show?.['@version'] || p.displayOptions.show['@version'].includes(2));
-  for (const property of v2) {
-    if (property.required || containers.has(property.type) || topLevel.has(property.name)) continue;
-    assert.fail(`version 2 shows optional "${property.name}" at the top level`);
-  }
-  assert.ok(!v2.some((p) => p.type === 'notice'));
-  const v1Only = properties.filter((p) => p.displayOptions?.show?.['@version']?.join() === '1').map((p) => p.name).sort();
-  assert.deepEqual(v1Only, ['country', 'details', 'documentId', 'downloadFile', 'fetchRealtime', 'fileId', 'filters',
+test('the codex file names the node and its default version', () => {
+  const codex = JSON.parse(readFileSync(join(root, 'nodes', 'FirmenData', 'FirmenData.node.json'), 'utf8'));
+  const defaultVersion = description.defaultVersion ?? Math.max(...[description.version].flat());
+  assert.equal(codex.nodeVersion, `${defaultVersion}.0`);
+  assert.equal(codex.node, `n8n-nodes-firmendata.${description.name}`);
+});
+
+test('version 3 keeps every optional field in a collection; versions 1 and 2 keep their saved top-level fields', () => {
+  // Mirrors the scanner's non-required-fields-in-collection rule (it reads only
+  // the literal properties array, so this checks what each version shows).
+  // Exempt: required fields, collections, the resource/operation selectors and
+  // the standard Return All (boolean) and Limit (number) controls.
+  const exempt = (p) => p.required === true || ['collection', 'fixedCollection'].includes(p.type)
+    || ['resource', 'operation'].includes(p.name)
+    || (p.name === 'returnAll' && p.type === 'boolean') || (p.name === 'limit' && p.type === 'number');
+  const onVersion = (version) => properties.filter((p) =>
+    !p.displayOptions?.show?.['@version'] || p.displayOptions.show['@version'].includes(version));
+  const optionalTopLevel = (version) => onVersion(version).filter((p) => !exempt(p)).map((p) => p.name);
+  assert.deepEqual(optionalTopLevel(3), []);
+  assert.ok(!onVersion(3).some((p) => p.type === 'notice'));
+  assert.deepEqual(optionalTopLevel(2), ['searchQuery']);
+  assert.equal(properties.find((p) => p.name === 'maxResults').required, true);
+  assert.equal(properties.find((p) => p.name === 'searchLimit').required, true);
+  const shownOn = (versions) => properties
+    .filter((p) => p.displayOptions?.show?.['@version']?.join() === versions).map((p) => p.name).sort();
+  assert.deepEqual(shownOn('1'), ['country', 'details', 'documentId', 'downloadFile', 'fetchRealtime', 'fileId', 'filters',
     'listOptions', 'operation', 'options', 'options', 'scope', 'year', 'years']);
+  assert.deepEqual(shownOn('1,2'), ['searchQuery']);
+  assert.deepEqual(shownOn('2'), ['filters']);
+  assert.deepEqual(shownOn('3'), ['filters']);
 });
 
 test('version 2 Search pages for the user: no Cursor filter, every other filter unchanged', () => {
   assert.ok(filters.some((p) => p.name === 'cursor'));
   assert.deepEqual(filtersV2, filters.filter((p) => p.name !== 'cursor'));
+});
+
+test('version 3 Filters are version 2\'s plus Search Query, sorted by display name', () => {
+  const searchQuery = filtersV3.find((p) => p.name === 'searchQuery');
+  assert.deepEqual(filtersV3.filter((p) => p !== searchQuery), filtersV2);
+  assert.deepEqual(filtersV3.map((p) => p.displayName),
+    filtersV3.map((p) => p.displayName).sort((a, b) => a.localeCompare(b, 'en')));
+  for (const list of [filters, filtersV2, filtersV3]) {
+    const names = list.map((p) => p.displayName);
+    assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'en')));
+  }
+  const { displayOptions, ...topLevel } = field('searchQuery', { operation: 'search', version: 2 });
+  assert.deepEqual(displayOptions.show['@version'], [1, 2]);
+  assert.deepEqual(searchQuery, topLevel);
 });
 
 test('Get Financials (version 2) sends only the options added; line items stay the API default', async () => {
@@ -785,7 +848,7 @@ test('Download Annual Accounts requests the file by Company ID and file ID, both
     file_name: 'Jahresabschluss 2024.xml', content_type: 'application/xml',
     download_url: 'https://files.example.test/ja.xml', download_url_expires_at: '2026-12-11T00:00:00Z',
   };
-  for (const version of [1, 2]) {
+  for (const version of [1, 2, 3]) {
     const http = mock.fn(async () => response);
     assert.deepEqual(await request({ version, operation: 'downloadAnnualAccounts', euId: 'AT/x ?#',
       annualAccountsFileId: 'file_7' }, http, { itemIndex: 3 }), [{ json: response, pairedItem: { item: 3 } }]);
@@ -806,7 +869,7 @@ test('Download Annual Accounts Download File returns binary data named and typed
     file_name: 'Jahresabschluss 2024.html', content_type: 'text/html',
     download_url: 'https://files.example.test/signed.html?signature=abc',
   };
-  for (const [version, headers, mime] of [[2, {}, 'text/html'], [1, { 'content-type': 'application/xhtml+xml' }, 'application/xhtml+xml']]) {
+  for (const [version, headers, mime] of [[3, {}, 'text/html'], [2, {}, 'text/html'], [1, { 'content-type': 'application/xhtml+xml' }, 'application/xhtml+xml']]) {
     const bytes = Buffer.from('<html></html>');
     const httpRequest = mock.fn(async () => ({ body: bytes, headers }));
     const prepareBinaryData = mock.fn(async (data, fileName, mimeType) => ({ fileName, mimeType }));
@@ -838,7 +901,7 @@ test('Account → Get Credit Balance is a free GET of the balance as one paired 
   assert.equal(resource.default, 'company');
   const balance = { object: 'credit_balance', balance: 800, purchased: 0, free_monthly: 800,
     free_monthly_allowance: 800, spent_last_7_days: 0 };
-  for (const version of [1, 2]) {
+  for (const version of [1, 2, 3]) {
     const http = mock.fn(async () => balance);
     assert.deepEqual(await request({ version, resource: 'account', operation: 'getCreditBalance' }, http, { itemIndex: 1 }),
       [{ json: balance, pairedItem: { item: 1 } }]);
@@ -870,7 +933,7 @@ test('every company operation states its credit cost, matching the backend price
 });
 
 test('Company Name describes word matching; Company Name Match keeps its saved default and names the API default', () => {
-  for (const list of [filters, filtersV2]) {
+  for (const list of [filters, filtersV2, filtersV3]) {
     const name = list.find((p) => p.name === 'companyName');
     assert.match(name.description, /matched by words/i);
     assert.match(name.description, /Legal forms are ignored/);
@@ -879,7 +942,11 @@ test('Company Name describes word matching; Company Name Match keeps its saved d
     assert.equal(match.default, 'prefix');
     assert.match(match.description, /Words \(the API default when this filter is not added\)/);
   }
-  assert.match(field('searchQuery', { operation: 'search' }).description, /at least 3 characters/);
+  for (const searchQuery of [field('searchQuery', { operation: 'search', version: 2 }),
+    option('filters', 'searchQuery', { operation: 'search' })]) {
+    assert.match(searchQuery.description, /at least 3 characters/);
+    assert.match(searchQuery.description, /Leave empty to filter only/);
+  }
   assert.equal(properties.find((p) => p.name === 'euId').placeholder, 'DEF1103R.HRB279792B');
   // Year 0 means all years, so its minimum stays 0.
   assert.equal(option('options', 'year', { operation: 'financials' }).typeOptions.minValue, 0);

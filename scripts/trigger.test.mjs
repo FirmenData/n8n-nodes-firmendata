@@ -494,3 +494,11 @@ test('version 1 and version 2 with the same selection continue the same stream',
   assert.equal(v2.state.stream, v1.state.stream);
   assert.equal(v2.http.mock.calls[0].arguments[1].qs.cursor, 'empty');
 });
+
+test('the codex file names the trigger and its default version', () => {
+  const { description } = trigger;
+  const codex = JSON.parse(readFileSync(join(root, 'nodes', 'FirmenDataTrigger', 'FirmenDataTrigger.node.json'), 'utf8'));
+  const defaultVersion = description.defaultVersion ?? Math.max(...[description.version].flat());
+  assert.equal(codex.nodeVersion, `${defaultVersion}.0`);
+  assert.equal(codex.node, `n8n-nodes-firmendata.${description.name}`);
+});
