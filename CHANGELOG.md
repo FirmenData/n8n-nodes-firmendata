@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.10.0 (2026-12-16)
+
+- France (FR) is public: selectable in Autocomplete **Country**, the Search
+  **Country**, **Register Type** (`FR-SIREN`), **Legal Form** (French forms
+  such as SAS, société par actions simplifiée) and **Region** (the French
+  regions, e.g. `FR/Bretagne`) filters, and the Trigger **Country** (New
+  Company, Insolvency Notice) with the French insolvency notice **Category**
+  values.
+- The bundled contract is refreshed from the API. French company profiles
+  carry an `fr_register` block with the French register details.
+
 ## 2.9.0 (2026-12-16)
 
 - Estonia (EE) is public: selectable in Autocomplete **Country**, the Search
