@@ -816,6 +816,8 @@ test('Region and Legal Form Category filters send comma-joined values; regions r
   assert.equal(label('GB-E12000007'), 'GB/London');
   assert.equal(label('DK-84'), 'DK/Region Hovedstaden');
   assert.equal(label('NO-03'), 'NO/Oslo');
+  assert.equal(label('EE-37'), 'EE/Harju');
+  assert.equal(label('EE-87'), 'EE/Võru');
   const http = mock.fn(async () => ({ data: [] }));
   await request({ operation: 'search', filters: { region: ['PL-14', 'BE-VAN'], legalFormCategory: ['limited_company'] } }, http);
   assert.deepEqual(http.mock.calls[0].arguments[0].qs,

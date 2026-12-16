@@ -57,6 +57,7 @@ const SKIP = new Map([
   ['cpv_code', 'requires the EU CPV vocabulary; Tender Role covers the common case'],
   ['avg_birth_year_min', 'average board birth year — obscure outside research use'],
   ['avg_birth_year_max', 'average board birth year — obscure outside research use'],
+  ['ust_id_nr', 'second spelling of ust_idnr — the "VAT Number (USt-IdNr)" field already sends it'],
 ]);
 
 // Countries held back from the pickers. The contract already leaves out the
