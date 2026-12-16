@@ -1,0 +1,10 @@
+# The API contract's documented example response for creating a webhook
+# subscription shows a placeholder `webhook_secret`. It is not a credential;
+# the generic-api-key rule flags it in contracts/openapi.v1.json.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Placeholder webhook_secret in the OpenAPI response example"
+regexTarget = "match"
+regexes = ['''whsec_4f9a1c2e8b7d6a5f3e0c9b8a7d6e5f4a''']

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.9.0 (2026-12-16)
+
+- Estonia (EE) is public: selectable in Autocomplete **Country**, the Search
+  **Country**, **Register Type** (`EE-AR`), **Legal Form** (Estonian forms
+  such as Osaühing) and **Region** (the Estonian counties, e.g. `EE/Harju`)
+  filters, and the Trigger **Country** (New Company, Insolvency Notice) with
+  the Estonian bankruptcy notice **Category** values.
+- The bundled contract is refreshed from the API. Its new `ust_id_nr` search
+  parameter is a second spelling of `ust_idnr` and is not added as a field:
+  **VAT Number (USt-IdNr)** already sends it.
+
 ## 2.8.0 (2026-12-14)
 
 Changes asked for in the third n8n verification review, as **node version 3**
