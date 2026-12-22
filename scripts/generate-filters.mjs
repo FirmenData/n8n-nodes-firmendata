@@ -172,7 +172,7 @@ const OPTION_LABEL = {
 };
 
 // The scanner requires every option label to equal titleCase(label), and
-// title-case only knows Latin-1 letters: a word starting with Ā, Č, Š or ř
+// title-case only knows Latin-1 letters: a word starting with Ā, Č, Š, į or ř
 // gets its *second* letter capitalised ("Česká" -> "ČEská"). Those labels are
 // shown in English instead (backend label_en where it has one); the value sent
 // is unchanged. optionName() fails on any new label of this kind.
@@ -183,6 +183,52 @@ const LATIN_EXT_LABEL = {
   'Ārvalsts komersanta pārstāvniecība': 'Representative Office of a Foreign Merchant (LV)',
   'Ārvalsts organizācijas pārstāvniecība': 'Representative Office of a Foreign Organisation (LV)',
   'Šķīrējtiesa': 'Arbitration Court (LV)',
+  // The register gives Valstybės įmonė and Valstybinė įmonė the same English
+  // name; option labels must differ, so the second reads State-Owned Enterprise.
+  'Valstybės įmonė': 'State Enterprise (LT)',
+  'Valstybės įmonės filialas': 'Branch of a State Enterprise (LT)',
+  'Valstybės įmonės atstovybė': 'Representative Office of a State Enterprise (LT)',
+  'Valstybinė akcinė įmonė': 'State Limited Liability Enterprise (LT)',
+  'Valstybinės akcinės įmonės filialas': 'Branch of a State Limited Liability Enterprise (LT)',
+  'Savivaldybės įmonė': 'Municipal Enterprise (LT)',
+  'Savivaldybės įmonės filialas': 'Branch of a Municipal Enterprise (LT)',
+  'Savivaldybės įmonės atstovybė': 'Representative Office of a Municipal Enterprise (LT)',
+  'Savivaldybės valstybinė akcinė įmonė': 'Municipal State Limited Liability Enterprise (LT)',
+  'Specifinės paskirties valstybinė įmonė': 'State Enterprise for Specific Purpose (LT)',
+  'Kooperacijos UAB įsteigta UAB': 'UAB Established by a Cooperation UAB (LT)',
+  'Kooperacijos įmonė': 'Cooperation Enterprise (LT)',
+  'Kooperacijos įmonės filialas': 'Branch of a Cooperation Enterprise (LT)',
+  'Kooperacijos įmonės atstovybė': 'Representative Office of a Cooperation Enterprise (LT)',
+  'Žemės ūkio bendrovė': 'Agricultural Company (LT)',
+  'Žemės ūkio bendrovės filialas': 'Branch of an Agricultural Company (LT)',
+  'Žemės ūkio bendrovės atstovybė': 'Representative Office of an Agricultural Company (LT)',
+  'Užsienio įmonės filialas-juridinis asmuo': 'Branch of a Foreign Enterprise, Legal Entity (LT)',
+  'Viešoji įstaiga': 'Public Institution (LT)',
+  'Viešosios įstaigos filialas': 'Branch of a Public Institution (LT)',
+  'Viešosios įstaigos atstovybė': 'Representative Office of a Public Institution (LT)',
+  'Valstybės biudžetinė įstaiga': 'State Budget Institution (LT)',
+  'Valstybės biudžetinės įstaigos filialas': 'Branch of a State Budget Institution (LT)',
+  'Valstybės biudžetinės įstaigos atstovybė':
+    'Representative Office of a State Budget Institution (LT)',
+  'Šaulių sąjunga': 'Rifle Union (LT)',
+  'Šaulių sąjungos filialas': 'Branch of a Rifle Union (LT)',
+  'Šaulių sąjungos atstovybė': 'Representative Office of a Rifle Union (LT)',
+  'Ne pelno įmonė': 'Non-Profit Enterprise (LT)',
+  'Ne pelno įmonės filialas': 'Branch of a Non-Profit Enterprise (LT)',
+  'Ne pelno įmonės atstovybė': 'Representative Office of a Non-Profit Enterprise (LT)',
+  'Savivaldybės biudžetinė įstaiga': 'Municipal Budget Institution (LT)',
+  'Savivaldybės biudžetinės įst. filialas': 'Branch of a Municipal Budget Institution (LT)',
+  'Savivaldybės biudžetinės įst. atstovybė':
+    'Representative Office of a Municipal Budget Institution (LT)',
+  'Juridinio asmens įsteigta ind. įmonė':
+    'Individual Enterprise Established by a Legal Entity (LT)',
+  'Jur. asmens ind. įmonės filialas':
+    'Branch of an Individual Enterprise Established by a Legal Entity (LT)',
+  'Valstybinė įmonė': 'State-Owned Enterprise (LT)',
+  'Valstybinės įmonės filialas': 'Branch of a State-Owned Enterprise (LT)',
+  'Biudžetinė įstaiga': 'Budget Institution (LT)',
+  'Biudžetinės įstaigos filialas': 'Branch of a Budget Institution (LT)',
+  'Biudžetinės įstaigos atstovybė': 'Representative Office of a Budget Institution (LT)',
   'Zahájení insolvenčního řízení': 'Insolvency Proceedings Started (CZ)',
   'Ārpustiesas tiesiskās aizsardzības process': 'Out-of-Court Legal Protection Proceedings (LV)',
 };
