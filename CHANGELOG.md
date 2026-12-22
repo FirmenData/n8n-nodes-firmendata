@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.11.0 (2026-12-22)
+
+- Lithuania (LT) is public: selectable in Autocomplete **Country**, the Search
+  **Country**, **Register Type** (`LT-JAR`), **Legal Form** (Lithuanian forms
+  such as Uždaroji akcinė bendrovė) and **Region** (the Lithuanian counties,
+  e.g. `LT/Vilniaus Apskritis`) filters, and the Trigger **Country** (New
+  Company, Insolvency Notice) with the Lithuanian insolvency **Category**
+  values. Legal forms that n8n's title-casing would garble are shown in
+  English (Viešoji įstaiga as Public Institution (LT)); the value sent stays
+  the official one.
+- Search **Legal Form** also offers the new legal forms of Polish public
+  bodies, such as Uczelnia publiczna.
+- The bundled contract is refreshed from the API. Lithuanian company profiles
+  carry an `lt_register` block with the Lithuanian register details. Profiles
+  also have a `pl_public_body_register` field, filled for Polish public
+  bodies, and list the officers of French companies.
+
 ## 2.10.0 (2026-12-16)
 
 - France (FR) is public: selectable in Autocomplete **Country**, the Search
