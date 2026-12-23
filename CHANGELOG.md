@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.12.0 (2026-12-23)
+
+- Finland (FI) is public: selectable in Autocomplete **Country**, the Search
+  **Country**, **Register Type** (`FI-YTJ`), **Legal Form** (Finnish forms
+  such as Osakeyhtiö) and **Region** (the 19 Finnish regions, e.g.
+  `FI/Uusimaa`) filters, and the Trigger **Country** (New Company, Insolvency
+  Notice) with the Finnish insolvency **Category** values.
+- The bundled contract is refreshed from the API; it has no changes other than
+  Finland. Finnish company profiles carry an `fi_register` block with the
+  Finnish register details. Financial figures are available for Finnish
+  companies that filed their annual accounts in digital form.
+
 ## 2.11.0 (2026-12-22)
 
 - Lithuania (LT) is public: selectable in Autocomplete **Country**, the Search
